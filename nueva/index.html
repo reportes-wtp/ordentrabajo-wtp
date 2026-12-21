@@ -809,7 +809,7 @@ const T={
  PM:{t:'MANTENIMIENTO PREVENTIVO PROGRAMADO',tipo:'PREVENTIVO',f:'MANTENIMIENTO PROGRAMADO',c:'HORAS DE TRABAJO',d:[],m:[],min:60,prog:'PROGRAMADO'},
  INS:{t:'INSPECCIÓN GENERAL DEL EQUIPO',tipo:'INSPECCION',f:'',c:'',d:['INSPECCIÓN GENERAL DEL EQUIPO.','VERIFICACIÓN DEL FUNCIONAMIENTO DE LUCES.','REVISIÓN DE LOS NIVELES DE FLUIDOS.'],m:[],min:30,prog:'PROGRAMADO'},
  ADB:{t:'ABASTECIMIENTO DE ADBLUE',tipo:'RELLENO DE NIVELES',f:'BAJO NIVEL DE ADBLUE',c:'CONSUMO POR HORAS DE TRABAJO',d:['RELLENO DE ADBLUE AL EQUIPO.','REVISIÓN DE LOS NIVELES DE FLUIDOS.'],m:[['ADBLUE','GLN']],min:30,prog:'PROGRAMADO'},
- ARR:{t:'AUXILIO DE ARRANQUE DE EQUIPO',tipo:'CORRECTIVO',f:'EQUIPO NO ARRANCA',c:'BATERÍA DESCARGADA',d:['AUXILIO DE ARRANQUE AL EQUIPO CON BATERÍA AUXILIAR.'],m:[],min:30,prog:'NO PROGRAMADO'},
+ ARR:{t:'AUXILIO DE ARRANQUE DE EQUIPO',tipo:'CORRECTIVO',sist:'SISTEMA ELECTRICO',modo:'NO ENCIENDE / NO FUNCIONA',f:'EQUIPO NO ARRANCA',c:'BATERÍA DESCARGADA',d:['AUXILIO DE ARRANQUE AL EQUIPO CON BATERÍA AUXILIAR.'],m:[],min:30,prog:'NO PROGRAMADO'},
  COR:{t:'',tipo:'CORRECTIVO',f:'',c:'',d:[],m:[],min:30,prog:'NO PROGRAMADO'}};
 let cur='';
 function finDesc(){const e=$('eqest');if(!e)return;const L=$('desc').value.split('\n').filter(l=>l.trim()&&!/^EQUIPO (OPERATIVO|INOPERATIVO)/i.test(l.trim()));
@@ -822,7 +822,7 @@ fil.addEventListener('change',pmBuild);
 function aplicar(k){const t=T[k];cur=k;document.querySelectorAll('#qk button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.q===k));
   $('filBox').hidden=k!=='PM';SV('trabajo',t.t);SV('tipo',t.tipo);SV('falla',t.f);SV('causa',t.c);$('desc').value=t.d.join('\n');
   reps=t.m.map(m=>({des:m[0],und:m[1],can:'',par:''}));renderReps();
-  SV('prog',t.prog);SV('afop',t.prog==='PROGRAMADO'?'NO':'SI');
+  SV('prog',t.prog);SV('sist',t.sist||'');SV('modo',t.modo||'');SV('afop',t.prog==='PROGRAMADO'?'NO':'SI');
   if(k==='PM')pmBuild();else finDesc();
   if(!$('hini').value||!$('hfin').value)durar(t.min);kpiVer();saveDraft();upd();
   if(k==='COR'){$('trabajo').focus();$('trabajo').scrollIntoView({behavior:'smooth',block:'center'})}else if(!$('bien').value){$('equipo').scrollIntoView({behavior:'smooth',block:'center'})}}
@@ -842,7 +842,16 @@ const HM=()=>{try{return JSON.parse(store.get('ot_horo')||'{}')}catch(e){return{
 function horoH(){const b=U($('bien').value),l=HM()[b];$('horoH').textContent=l?'Último registrado en este celular: '+l.v+' '+(l.u||'')+' ('+l.f.split('-').reverse().join('/')+')':''}
 $('bien').addEventListener('change',horoH);$('bien').addEventListener('input',horoH);
 let avisoHoro=0;
+const falta=(e,id,t)=>{e.stopImmediatePropagation();e.preventDefault();const el=$(id);if(el.closest('.ctrl')){kpiMan=true;kpiVer()}el.classList.add('bad');el.scrollIntoView({behavior:'smooth',block:'center'});msg('Falta '+t+'.',true)};
+['sist','modo','falla','blogd'].forEach(k=>$(k)&&$(k).addEventListener('change',()=>$(k).classList.remove('bad')));
 document.addEventListener('click',e=>{if(!e.target.closest||!e.target.closest('#gen'))return;finDesc();
+  // obligatorios solo cuando lo amerita: correctivos y daños (para MTBF, MTTR y análisis de fallas)
+  if(/CORRECTIVO|DAÑO/.test(U($('tipo').value))){
+    if(!$('falla').value.trim())return falta(e,'falla','la falla encontrada (es correctivo)');
+    if(!$('sist').value)return falta(e,'sist','el sistema que falló (es correctivo)');
+    if(!$('modo').value)return falta(e,'modo','el modo de falla (es correctivo)');
+    if($('afop').value==='SI'&&!$('pini').value&&$('fini').value&&$('hini').value){$('pini').value=$('fini').value+'T'+$('hini').value;if($('ffin').value&&$('hfin').value)$('pfin').value=$('ffin').value+'T'+$('hfin').value}}
+  if($('blog').value==='SI'&&!$('blogd').value.trim())return falta(e,'blogd','la descripción del backlog');
   const h=parseFloat(String($('horo').value).replace(',','.')),l=HM()[U($('bien').value)];let m='';
   if(!$('horo').value.trim()||h===0)m='El horómetro está vacío o en 0.';else if(l&&h<+l.v)m='El horómetro ('+h+') es menor que el último registrado ('+l.v+').';
   if(m&&Date.now()-avisoHoro>20000){avisoHoro=Date.now();e.stopImmediatePropagation();e.preventDefault();$('horo').classList.add('bad');$('horo').scrollIntoView({behavior:'smooth',block:'center'});
