@@ -7,6 +7,7 @@
 function main(workbook: ExcelScript.Workbook, datos: string, rutaPdf: string): string {
   const d = JSON.parse(datos) as { [k: string]: unknown };
   const accion = String(d.accion || 'ot');
+  if (['ot', 'indirecto', 'turno'].indexOf(accion) < 0) return 'IGNORADO ' + accion; // lecturas u otras acciones no escriben nada
 
   const OT: string[][] = [
     ['ID', 'id'], ['FECHA REGISTRO', 'registro'], ['N° OT', 'ot'], ['TRABAJO REALIZADO', 'trabajo'], ['ESTADO OT', 'estado'],
