@@ -463,7 +463,7 @@ function otPage(doc,v,s1,s2){
   y+=64;ln(y);
   const LX=X0+2,CV=X0+W*0.65;   // etiqueta y centro de valores
   // trabajo realizado + N° OT
-  B(8.5);const tl=doc.splitTextToSize(v.trabajo||'',190);const th=Math.max(16.5,tl.length*11+5.5);
+  B(8.5);const tl=doc.splitTextToSize(v.trabajo||'',250);const th=Math.max(16.5,tl.length*11+5.5);
   T('TRABAJO REALIZADO',LX,y+11.5);tl.forEach((l,k)=>T(l,X0+W*0.535,y+11.5+k*11,{align:'center'}));T(v.ot,X0+W*0.86,y+11.5,{align:'center'});
   y+=th;
   B(8.5);T('ESTADO DE OT',LX,y+11);N(8.5);T(v.estado,CV,y+11,{align:'center'});y+=15.5;ln(y,[0,0,0],0.5);
