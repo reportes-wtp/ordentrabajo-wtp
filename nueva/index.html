@@ -153,6 +153,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 
   <section class="card">
     <h2>Duración de la tarea</h2>
+    <label>Turno</label>
+    <div class="chips" id="turC"><button class="btn" type="button" data-t="DIA">☀️ Día</button><button class="btn" type="button" data-t="NOCHE">🌙 Noche</button></div>
     <label>¿Cuánto duró? <small>(elige la hora inicial y toca la duración: la hora final sale sola)</small></label>
     <div class="chips" id="durC"><button class="btn" type="button" data-d="30">30 min</button><button class="btn" type="button" data-d="60">1 h</button><button class="btn" type="button" data-d="90">1.5 h</button><button class="btn" type="button" data-d="120">2 h</button><button class="btn" type="button" data-d="180">3 h</button><button class="btn" type="button" data-d="240">4 h</button></div>
     <div class="g">
@@ -829,11 +831,21 @@ $('eqest').addEventListener('change',()=>{finDesc();saveDraft()});
 // duración: termina ahora (redondeado a media hora) y empieza X minutos antes
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),hm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
 let durSel=0;
+// horas en 24 h ordenadas según el turno: día desde las 06:00, noche desde las 18:00
+function turnoHoras(t){const st=t==='NOCHE'?36:12,all=Array.from({length:48},(_,k)=>(st+k)%48),f=x=>String(x>>1).padStart(2,'0')+':'+(x%2?'30':'00');
+  ['hini','hfin'].forEach(id=>{const e=$(id),v=e.value,L=id==='hini'?all.slice(0,28):all;e.innerHTML='<option value="">--:--</option>'+L.map(x=>'<option>'+f(x)+'</option>').join('');e.value=v});
+  document.querySelectorAll('#turC button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t))}
+function setTurno(t){SV('turno',t);store.set('ot_turno',t);turnoHoras(t)}
+document.querySelectorAll('#turC button').forEach(b=>b.onclick=()=>setTurno(b.dataset.t));
+{const n=new Date().getHours();setTurno(store.get('ot_turno')||(n>=6&&n<18?'DIA':'NOCHE'))}
+// si la hora inicial es más tarde que la hora actual y la fecha es hoy, el trabajo fue ayer (ej. OT de las 23:00 llenada a las 04:00)
+$('hini').addEventListener('change',()=>{const v=$('hini').value;if(!v||$('fini').value!==ymd(new Date()))return;const n=new Date(),[H,M]=v.split(':').map(Number);
+  if(H*60+M>n.getHours()*60+n.getMinutes()+30){const d=new Date();d.setDate(d.getDate()-1);$('fini').value=ymd(d);if(!durSel){$('ffin').value=ymd(d)}saveDraft()}});
 function durar(mins){const T0=cur&&T[cur]?T[cur].min:30;mins=Math.max(mins,T0);durSel=mins;let i;
   if($('hini').value&&$('fini').value){const[y,m,d]=$('fini').value.split('-').map(Number),[H,M]=$('hini').value.split(':').map(Number);i=new Date(y,m-1,d,H,M)}
   else{i=new Date();i.setSeconds(0,0);i.setMinutes(Math.round(i.getMinutes()/30)*30);i=new Date(i.getTime()-mins*60000);$('fini').value=ymd(i);SV('hini',hm(i))}
   const e=new Date(i.getTime()+mins*60000);$('ffin').value=ymd(e);SV('hfin',hm(e));document.querySelectorAll('#durC button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===mins));
-  const h=i.getHours();SV('turno',h>=6&&h<18?'DIA':'NOCHE');if(typeof ctrlUpd==='function')ctrlUpd();saveDraft()}
+  if(typeof ctrlUpd==='function')ctrlUpd();saveDraft()}
 ['hini','fini'].forEach(k=>$(k).addEventListener('change',()=>{if(durSel&&$('hini').value)durar(durSel)}));
 document.querySelectorAll('#durC button').forEach(b=>b.onclick=()=>durar(+b.dataset.d));
 // datos de control: solo a la vista en correctivos
@@ -864,7 +876,7 @@ limpiar=function(keepPdf){const mem={trab:$('trab').value,sup:$('sup').value,fre
   if(keepPdf){const b=U($('bien').value),v=$('horo').value.trim();if(b&&v){const m=HM();m[b]={v,u:$('unidad').value,f:$('fini').value};store.set('ot_horo',JSON.stringify(m))}}
   limpiar0(keepPdf);cur='';document.querySelectorAll('#qk button').forEach(b=>b.setAttribute('aria-pressed','false'));$('filBox').hidden=true;document.querySelectorAll('#durC button').forEach(b=>b.setAttribute('aria-pressed','false'));
   if(mem.trab){$('trab').value=mem.trab;trabRender(true)}if(mem.sup){$('sup').value=mem.sup;supRender()}if(mem.frente)$('frente').value=mem.frente;
-  $('hini').value=$('hfin').value='';durSel=0;kpiMan=false;kpiVer();horoH();saveDraft()};
+  $('hini').value=$('hfin').value='';durSel=0;setTurno(store.get('ot_turno')||'DIA');kpiMan=false;kpiVer();horoH();saveDraft()};
 // títulos estándar en la lista de "Trabajo realizado"
 const TL=['ENGRASE GENERAL AL EQUIPO','MANTENIMIENTO PREVENTIVO PROGRAMADO','INSPECCIÓN GENERAL DEL EQUIPO','ABASTECIMIENTO DE ADBLUE','AUXILIO DE ARRANQUE DE EQUIPO'];
 setTimeout(()=>{const l=$('l_trabajo'),have=new Set([...l.options].map(o=>o.value));TL.forEach(t=>{if(!have.has(t))l.insertAdjacentHTML('afterbegin','<option value="'+t+'">')});kpiVer();horoH()},500);
