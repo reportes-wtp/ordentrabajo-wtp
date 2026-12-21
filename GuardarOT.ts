@@ -442,7 +442,7 @@ function leerDatos(workbook: ExcelScript.Workbook): string {
     const h = t.getHeaderRowRange().getValues()[0].map(x => String(x));
     const keep: number[] = [];
     h.forEach((x, i) => { if (quitar.indexOf(x) < 0) keep.push(i); });
-    const r = t.getRangeBetweenHeaderAndTotal().getValues().filter(f => String(f[0]) !== '' && String(f[0]).indexOf('H-') !== 0) // el histórico (H-...) ya lo tiene la web.map(f => keep.map(i => f[i]));
+    const r = t.getRangeBetweenHeaderAndTotal().getValues().filter(f => String(f[0]) !== '' && String(f[0]).indexOf('H-') !== 0).map(f => keep.map(i => f[i]));
     return { h: keep.map(i => h[i]), r: r };
   };
   return JSON.stringify({ ok: true, ot: leer('tblOT', ['PDF', 'DESCRIPCION', 'OBSERVACIONES', 'MATERIALES', 'ARCHIVO']), ind: leer('tblIndirectos', []), tur: leer('tblTurnos', []), rep: leer('tblRepuestos', []) });
