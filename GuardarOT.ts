@@ -195,6 +195,7 @@ function crearDashboard(workbook: ExcelScript.Workbook, rehacer: boolean) {
   fill('B2:P4', NAVY);
   txt('B2', 'DASHBOARD DE MANTENIMIENTO', 20, true, BLANCO);
   txt('B3', 'Yanacocha WTP · Equipos BEO · Se actualiza solo con cada OT que llega desde la app', 9, false, '#BFD3E6');
+  R('N2:P2').merge(false); R('N3:P3').merge(false);
   txt('N2', 'ACTUALIZADO', 8, true, '#BFD3E6');
   f('N3', '=NOW()'); R('N3').setNumberFormat('dd/mm/yyyy hh:mm'); fuente('N3', 10, true, BLANCO);
   alto(1, 8); alto(2, 32); alto(3, 18); alto(4, 8); alto(5, 10);
