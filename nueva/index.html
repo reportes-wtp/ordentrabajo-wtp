@@ -511,7 +511,7 @@ $('gen').onclick=async()=>{
       const rec=record(v,photos.length,name),t=new Date(),p2=n=>String(n).padStart(2,'0'),fi=rec.fecha_inicio||today(),[yy,mm,dd]=fi.split('-');
       const MES=['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'][+mm-1]||'';
       rec.archivo=name.replace(/\.pdf$/i,'')+'_'+dd+'-'+mm+'-'+yy+'_'+p2(t.getHours())+p2(t.getMinutes())+'.pdf';
-      rec.carpeta=[CFG.carpetaPdf||'PDF',yy,mm+' '+MES,dd+'-'+mm+'-'+yy].join('/');
+      rec.carpeta=[CFG.carpetaPdf||'PDF',yy,mm+' '+MES,dd+'-'+mm+'-'+yy].join('/');rec.ruta=[yy,mm+' '+MES,dd+'-'+mm+'-'+yy].join('/');rec.base=rec.archivo.replace(/\.pdf$/i,'');
       try{const L=J('ot_loc').filter(x=>x.id!==rec.id);L.push({id:rec.id,trabajadores:rec.trabajadores,fecha_inicio:rec.fecha_inicio,hora_inicio:rec.hora_inicio,fecha_termino:rec.fecha_termino,hora_final:rec.hora_final,trabajo:rec.trabajo,bien:rec.bien});store.set('ot_loc',JSON.stringify(L.slice(-300)))}catch(e){}
       let enCel=false;try{await PDB.put({k:rec.id,blob,rec});enCel=true}catch(e){}
       const swc=('serviceWorker' in navigator)&&navigator.serviceWorker.controller;
