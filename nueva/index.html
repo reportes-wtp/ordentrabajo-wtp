@@ -61,6 +61,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .qk button[aria-pressed=true],.chips button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
 .chips button{min-height:40px;padding:6px 12px;font-size:15px}
+#fallaC button,#causaC button{min-height:34px;padding:4px 10px;font-size:13px;font-weight:500}
 .fil{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 10px;margin:8px 0 0}
 .fil label{display:flex;align-items:center;gap:8px;font-weight:500;margin:0;padding:8px;border:1px solid var(--line);border-radius:8px}
 .fil input{width:22px;height:22px;min-height:0;margin:0}
@@ -136,6 +137,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
       <button class="btn" type="button" data-q="ARR">🔋 Auxilio de arranque</button>
       <button class="btn" type="button" data-q="COR">⚠️ Correctivo / otro</button>
     </div>
+    <div id="corBox" hidden><label style="margin-top:8px">¿Qué falla atendiste? <small>(toca la más parecida; si no está, escribe abajo)</small></label><div class="chips" id="corC"></div></div>
     <div id="filBox" hidden><label style="margin-top:8px">¿Qué cambiaste? <small>(marca todo lo que hiciste)</small></label><div class="fil" id="fil"></div></div>
     <h2 style="margin-top:18px">Datos de la OT</h2>
     <div class="g">
@@ -168,8 +170,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <section class="card">
     <h2>Falla y trabajo</h2>
     <div class="g">
-      <div><label for="falla">Falla encontrada</label><textarea id="falla" placeholder="Dejar vacío si no aplica"></textarea></div>
-      <div><label for="causa">Causa de falla</label><textarea id="causa" placeholder="Dejar vacío si no aplica"></textarea></div>
+      <div><label for="falla">Falla encontrada</label><textarea id="falla" placeholder="Toca una opción o escribe"></textarea><div class="chips" id="fallaC" hidden></div></div>
+      <div><label for="causa">Causa de falla</label><textarea id="causa" placeholder="Toca una opción o escribe"></textarea><div class="chips" id="causaC" hidden></div></div>
       <div class="full"><label for="desc">Descripción de la tarea realizada</label><textarea id="desc" style="min-height:140px" placeholder="LUBRICACIÓN DE PUNTOS DE ENGRASE...&#10;AJUSTE DE PERNOS...&#10;EQUIPO OPERATIVO."></textarea></div>
     </div>
   </section>
@@ -823,7 +825,7 @@ function aplicar(k){const t=T[k];cur=k;document.querySelectorAll('#qk button').f
   $('filBox').hidden=k!=='PM';SV('trabajo',t.t);SV('tipo',t.tipo);SV('falla',t.f);SV('causa',t.c);$('desc').value=t.d.join('\n');
   reps=t.m.map(m=>({des:m[0],und:m[1],can:'',par:''}));renderReps();
   SV('prog',t.prog);SV('sist',t.sist||'');SV('modo',t.modo||'');SV('afop',t.prog==='PROGRAMADO'?'NO':'SI');
-  if(k==='PM')pmBuild();else finDesc();
+  if(k==='PM')pmBuild();else finDesc();corVer();$('corC').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'));
   if($('hini').value)durar(Math.max(durSel,t.min));kpiVer();saveDraft();upd();
   if(k==='COR'){$('trabajo').focus();$('trabajo').scrollIntoView({behavior:'smooth',block:'center'})}else if(!$('bien').value){$('equipo').scrollIntoView({behavior:'smooth',block:'center'})}}
 document.querySelectorAll('#qk button').forEach(b=>b.onclick=()=>aplicar(b.dataset.q));
@@ -848,6 +850,32 @@ function durar(mins){const T0=cur&&T[cur]?T[cur].min:30;mins=Math.max(mins,T0);d
   if(typeof ctrlUpd==='function')ctrlUpd();saveDraft()}
 ['hini','fini'].forEach(k=>$(k).addEventListener('change',()=>{if(durSel&&$('hini').value)durar(durSel)}));
 document.querySelectorAll('#durC button').forEach(b=>b.onclick=()=>durar(+b.dataset.d));
+
+// ===== Correctivos frecuentes (sacados del registro real de OT de WTP) =====
+const CORR=[
+ ['🛞 Neumático bajo / pinchado','CAMBIO DE NEUMÁTICO','NEUMÁTICO BAJO DE AIRE','CLAVO INCRUSTADO EN BANDA DE RODAMIENTO','TREN DE RODAJE / NEUMATICOS','FUGA','ACCIDENTE / GOLPE',['DESMONTAJE DE NEUMÁTICO AFECTADO.','MONTAJE DE NEUMÁTICO DE REPUESTO.','CALIBRACIÓN DE PRESIÓN DE AIRE.']],
+ ['💡 Foco quemado','CAMBIO DE FOCO','FOCO QUEMADO','VIBRACIÓN DEL EQUIPO','SISTEMA ELECTRICO','FALLA ELECTRICA','DESGASTE NORMAL (FIN DE VIDA UTIL)',['CAMBIO DE FOCO.','PRUEBA DE FUNCIONAMIENTO DE LUCES.']],
+ ['🔋 Batería en mal estado','CAMBIO DE BATERÍA','EQUIPO NO ARRANCA','BATERÍA EN MAL ESTADO','SISTEMA ELECTRICO','NO ENCIENDE / NO FUNCIONA','DESGASTE NORMAL (FIN DE VIDA UTIL)',['CAMBIO DE BATERÍA.','PRUEBA DE ARRANQUE DEL EQUIPO.']],
+ ['⚡ Alternador no carga','CAMBIO DE ALTERNADOR','BATERÍA NO CARGA','ALTERNADOR EN MAL ESTADO','SISTEMA ELECTRICO','FALLA ELECTRICA','DESGASTE NORMAL (FIN DE VIDA UTIL)',['CAMBIO DE ALTERNADOR.','VERIFICACIÓN DE CARGA DEL SISTEMA.']],
+ ['⛽ No arranca (aire en combustible)','PURGA DEL SISTEMA DE COMBUSTIBLE','EQUIPO NO ARRANCA','AIRE EN EL SISTEMA DE COMBUSTIBLE','MOTOR','NO ENCIENDE / NO FUNCIONA','OPERACION INCORRECTA',['PURGA DEL SISTEMA DE COMBUSTIBLE.','PRUEBA DE ARRANQUE DEL EQUIPO.']],
+ ['🛢 Fuga de aceite hidráulico','CORRECCIÓN DE FUGA DE ACEITE HIDRÁULICO','FUGA DE ACEITE HIDRÁULICO','DESGASTE DE MANGUERA O CONEXIÓN','SISTEMA HIDRAULICO','FUGA','DESGASTE NORMAL (FIN DE VIDA UTIL)',['IDENTIFICACIÓN DEL PUNTO DE FUGA.','CAMBIO Y AJUSTE DE MANGUERA O CONEXIÓN.','RELLENO DE ACEITE HIDRÁULICO.','PRUEBA DE FUNCIONAMIENTO.']],
+ ['⛽ Fuga de combustible','CORRECCIÓN DE FUGA DE COMBUSTIBLE','FUGA DE COMBUSTIBLE','AFLOJAMIENTO POR VIBRACIÓN','MOTOR','FUGA','CONDICIONES DE TRABAJO SEVERAS',['IDENTIFICACIÓN DEL PUNTO DE FUGA.','AJUSTE Y CAMBIO DE CONEXIÓN.','PRUEBA DE FUNCIONAMIENTO.']],
+ ['🌡 Fuga de refrigerante','CORRECCIÓN DE FUGA DE REFRIGERANTE','FUGA DE REFRIGERANTE','DESGASTE DE MANGUERA DEL SISTEMA DE ENFRIAMIENTO','MOTOR','FUGA','DESGASTE NORMAL (FIN DE VIDA UTIL)',['CORRECCIÓN DE FUGA DE REFRIGERANTE.','RELLENO DE REFRIGERANTE.','PRUEBA DE FUNCIONAMIENTO.']],
+ ['🧹 Radiador obstruido','LIMPIEZA DE RADIADOR','RADIADOR OBSTRUIDO','ACUMULACIÓN DE POLVO POR CONDICIONES DE TRABAJO','MOTOR','OBSTRUCCION / CONTAMINACION','CONDICIONES DE TRABAJO SEVERAS',['LIMPIEZA DE RADIADOR.','PRUEBA DE FUNCIONAMIENTO.']],
+ ['🔧 Carburador sucio','LIMPIEZA DE CARBURADOR','EQUIPO NO ENCIENDE','CARBURADOR SUCIO POR COMBUSTIBLE CONTAMINADO','MOTOR','OBSTRUCCION / CONTAMINACION','CONDICIONES DE TRABAJO SEVERAS',['LIMPIEZA DE CARBURADOR.','PRUEBA DE ARRANQUE DEL EQUIPO.']],
+ ['🧯 Extintor vencido / faltante','CAMBIO DE EXTINTOR','EXTINTOR VENCIDO','FECHA DE VENCIMIENTO CUMPLIDA','ACCESORIOS / SEGURIDAD','FALTANTE / INCOMPLETO','OTRO',['CAMBIO DE EXTINTOR.']],
+ ['🔩 Pieza rota / soldadura','REPARACIÓN DE ESTRUCTURA CON SOLDADURA','PIEZA ROTA','FATIGA DE MATERIAL','ESTRUCTURA / CHASIS','ROTURA / FRACTURA','CONDICIONES DE TRABAJO SEVERAS',['REPARACIÓN CON SOLDADURA.','REFORZAMIENTO DE LA ZONA.']]];
+const FALLAS=['EQUIPO NO ARRANCA','EQUIPO SE APAGA','FUGA DE ACEITE HIDRÁULICO','FUGA DE ACEITE DE MOTOR','FUGA DE COMBUSTIBLE','FUGA DE REFRIGERANTE','FOCO QUEMADO','NEUMÁTICO BAJO DE AIRE','BATERÍA BAJA','RADIADOR OBSTRUIDO','EXTINTOR VENCIDO','PIEZA ROTA'];
+const CAUSAS=['HORAS DE TRABAJO','VIBRACIÓN DEL EQUIPO','DESGASTE POR USO','BATERÍA DESCARGADA','AIRE EN EL SISTEMA DE COMBUSTIBLE','CLAVO INCRUSTADO EN BANDA DE RODAMIENTO','FATIGA DE MATERIAL','MALA OPERACIÓN','GOLPE / ACCIDENTE','EN EVALUACIÓN'];
+$('corC').innerHTML=CORR.map((c,k)=>'<button class="btn" type="button" data-c="'+k+'">'+c[0]+'</button>').join('');
+$('fallaC').innerHTML=FALLAS.map(x=>'<button class="btn" type="button">'+x+'</button>').join('');
+$('causaC').innerHTML=CAUSAS.map(x=>'<button class="btn" type="button">'+x+'</button>').join('');
+[['fallaC','falla'],['causaC','causa']].forEach(([c,f])=>$(c).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;SV(f,b.textContent);$(f).classList.remove('bad');$(c).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));saveDraft()}));
+$('corC').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const c=CORR[+b.dataset.c];$('corC').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  SV('trabajo',c[1]);SV('falla',c[2]);SV('causa',c[3]);SV('sist',c[4]);SV('modo',c[5]);SV('ccat',c[6]);$('desc').value=c[7].join('\n');finDesc();['falla','sist','modo'].forEach(k=>$(k).classList.remove('bad'));saveDraft();upd();
+  if(!$('bien').value)$('equipo').scrollIntoView({behavior:'smooth',block:'center'})});
+function corVer(){const t=U($('tipo').value),c=/CORRECTIVO|DAÑO/.test(t);$('corBox').hidden=cur!=='COR';$('fallaC').hidden=$('causaC').hidden=!c}
+$('tipo').addEventListener('change',corVer);
 // datos de control: solo a la vista en correctivos
 let kpiMan=false;function kpiVer(){const t=U($('tipo').value),v=kpiMan||/CORRECTIVO|DAÑO/.test(t);document.querySelector('.ctrl').classList.toggle('oculto',!v);$('ctrlT').textContent=v?'Ocultar datos de control (KPI)':'Ver datos de control (KPI)'}
 $('ctrlT').onclick=()=>{kpiMan=!kpiMan||document.querySelector('.ctrl').classList.contains('oculto');kpiVer()};$('tipo').addEventListener('change',kpiVer);
@@ -874,7 +902,7 @@ document.addEventListener('click',e=>{if(!e.target.closest||!e.target.closest('#
 const limpiar0=limpiar;
 limpiar=function(keepPdf){const mem={trab:$('trab').value,sup:$('sup').value,frente:$('frente').value};
   if(keepPdf){const b=U($('bien').value),v=$('horo').value.trim();if(b&&v){const m=HM();m[b]={v,u:$('unidad').value,f:$('fini').value};store.set('ot_horo',JSON.stringify(m))}}
-  limpiar0(keepPdf);cur='';document.querySelectorAll('#qk button').forEach(b=>b.setAttribute('aria-pressed','false'));$('filBox').hidden=true;document.querySelectorAll('#durC button').forEach(b=>b.setAttribute('aria-pressed','false'));
+  limpiar0(keepPdf);cur='';document.querySelectorAll('#qk button').forEach(b=>b.setAttribute('aria-pressed','false'));$('filBox').hidden=true;corVer();document.querySelectorAll('#durC button').forEach(b=>b.setAttribute('aria-pressed','false'));
   if(mem.trab){$('trab').value=mem.trab;trabRender(true)}if(mem.sup){$('sup').value=mem.sup;supRender()}if(mem.frente)$('frente').value=mem.frente;
   $('hini').value=$('hfin').value='';durSel=0;setTurno(store.get('ot_turno')||'DIA');kpiMan=false;kpiVer();horoH();saveDraft()};
 // títulos estándar en la lista de "Trabajo realizado"
