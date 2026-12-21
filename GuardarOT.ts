@@ -252,6 +252,7 @@ function crearDashboard(workbook: ExcelScript.Workbook, rehacer: boolean) {
   };
   const c1 = graf(ExcelScript.ChartType.columnStacked, 'C21:D37', 'F19', 'L37', 'OT por semana');
   c1.getSeries().forEach(sr => sr.setXAxisValues(ws!.getRange('B22:B37')));
+  c1.getAxes().getCategoryAxis().setCategoryType(ExcelScript.ChartAxisCategoryType.textAxis);
   c1.getSeries()[0].getFormat().getFill().setSolidColor('#257DE0'); c1.getSeries()[1].getFormat().getFill().setSolidColor('#F47230');
   const c2 = graf(ExcelScript.ChartType.barClustered, 'D54:D64', 'H52', 'L65', 'Correctivos por equipo');
   c2.getSeries()[0].setXAxisValues(ws.getRange('B55:B64'));
