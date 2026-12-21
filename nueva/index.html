@@ -426,45 +426,46 @@ function boxText(doc,t,x,y,w,h,opt){
   lines.forEach(l=>{if(opt.center)doc.text(l,x+w/2,yy,{align:'center'});else doc.text(l,x,yy);yy+=lh});
 }
 function otPage(doc,v,s1,s2){
-  const X0=40,X1=572,W=X1-X0;let y=36;
+  const X0=36,X1=576,W=X1-X0;let y=24;
   doc.setDrawColor(0);doc.setTextColor(0);doc.setLineWidth(0.6);
   const top=y;
   // encabezado
-  const lh=44;if(LOGO_B){const w=Math.min(lh*LOGO_B_R,150);doc.addImage(LOGO_B,'JPEG',X0+8,y+8+(lh-w/LOGO_B_R)/2,w,w/LOGO_B_R)}
-  if(LOGO_P){const pw=Math.min(lh*LOGO_P_R*0.95,150);doc.addImage(LOGO_P,'JPEG',X1-8-pw,y+9+(lh-pw/LOGO_P_R)/2,pw,pw/LOGO_P_R)}
-  doc.setFont('helvetica','bold');doc.setFontSize(14);doc.text('ORDEN DE TRABAJO',X0+W/2,y+(CFG.proyecto?28:35),{align:'center'});if(CFG.proyecto){doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.text(String(CFG.proyecto).toUpperCase(),X0+W/2,y+42,{align:'center'})}
-  y+=62;doc.line(X0,y,X1,y);
+  const lh=52;if(LOGO_B){const w=Math.min(lh*LOGO_B_R,150);doc.addImage(LOGO_B,'JPEG',X0+6,y+5+(lh-w/LOGO_B_R)/2,w,w/LOGO_B_R)}
+  if(LOGO_P){const pw=Math.min(lh*LOGO_P_R,150);doc.addImage(LOGO_P,'JPEG',X1-6-pw,y+5+(lh-pw/LOGO_P_R)/2,pw,pw/LOGO_P_R)}
+  doc.setFont('helvetica','bold');doc.setFontSize(15);doc.text('ORDEN DE TRABAJO',X0+W/2,y+(CFG.proyecto?30:37),{align:'center'});if(CFG.proyecto){doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.text(String(CFG.proyecto).toUpperCase(),X0+W/2,y+42,{align:'center'})}
+  y+=64;doc.line(X0,y,X1,y);
   const R=15;
-  const row=(lab,val,extra)=>{doc.setFont('helvetica','bold');doc.setFontSize(8);doc.text(lab,X0+3,y+R-4.5);
-    if(extra)extra();else{doc.setFont('helvetica','normal');boxText(doc,val,X0+W*0.3,y,W*0.5,R,{center:true})}
-    y+=R;doc.setLineWidth(0.3);doc.line(X0,y,X1,y);doc.setLineWidth(0.6)};
-  row('TRABAJO REALIZADO','',()=>{boxText(doc,v.trabajo,X0+W*0.28,y,W*0.5,R,{center:true,bold:true});doc.setFont('helvetica','bold');doc.setFontSize(9);doc.text(v.ot,X0+W*0.89,y+R-4.5,{align:'center'})});
+  const row=(lab,val,extra,rh)=>{const H=rh||R;doc.setFont('helvetica','bold');doc.setFontSize(9);doc.text(lab,X0+3,y+H/2+3);
+    if(extra)extra(H);else{doc.setFont('helvetica','normal');boxText(doc,val,X0+W*0.3,y,W*0.5,R,{center:true,fs:8.5})}
+    y+=H;doc.setLineWidth(0.3);doc.line(X0,y,X1,y);doc.setLineWidth(0.6)};
+  const tH=(doc.setFont('helvetica','bold'),doc.setFontSize(9),doc.splitTextToSize(v.trabajo||'',W*0.42).length>1)?26:R;
+  row('TRABAJO REALIZADO','',H=>{boxText(doc,v.trabajo,X0+W*0.32,y,W*0.42,H,{center:true,bold:true,fs:9});doc.setFont('helvetica','bold');doc.setFontSize(9);doc.text(v.ot,X0+W*0.89,y+H/2+3,{align:'center'})},tH);
   row('ESTADO DE OT',v.estado);row('EQUIPO',v.equipo);row(CFG.etqCodigo||'CÓDIGO DE EQUIPO',v.bien);row('TIPO DE MANTENIMIENTO',v.tipo);
-  row('FRENTE DE TRABAJO','',()=>{doc.setFont('helvetica','normal');doc.setFontSize(8);
-    doc.text(v.frente,X0+W*0.40,y+R-4.5,{align:'center'});doc.text('HOROMETRO / KM',X0+W*0.62,y+R-4.5,{align:'center'});
+  row('FRENTE DE TRABAJO','',()=>{doc.setFont('helvetica','normal');doc.setFontSize(8.5);
+    doc.text(v.frente,X0+W*0.40,y+R-4.5,{align:'center'});doc.text(U(v.unidad)==='KM'?'KILOMETRAJE':'HOROMETRO',X0+W*0.62,y+R-4.5,{align:'center'});
     doc.text(v.horo,X0+W*0.84,y+R-4.5,{align:'center'});doc.text(v.unidad,X0+W*0.96,y+R-4.5,{align:'center'})});
   const band=(t,t2)=>{const h=12;doc.setFillColor(191,191,191);doc.rect(X0,y,W,h,'F');doc.line(X0,y,X1,y);doc.line(X0,y+h,X1,y+h);
-    doc.setFont('helvetica','bold');doc.setFontSize(7.5);
+    doc.setFont('helvetica','bold');doc.setFontSize(8);
     if(t2){doc.text(t,X0+W*0.25,y+8.8,{align:'center'});doc.text(t2,X0+W*0.75,y+8.8,{align:'center'})}else doc.text(t,X0+W/2,y+8.8,{align:'center'});y+=h};
   band('DURACION DE LA TAREA');
-  const dt=(a,b,c,d)=>{doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.text(a,X0+3,y+R-4.5);doc.setFontSize(8.5);doc.text(c,X0+W*0.52,y+R-4.5);
-    doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text(b,X0+W*0.37,y+R-4.5,{align:'center'});doc.text(d,X0+W*0.88,y+R-4.5,{align:'center'});y+=R;doc.setLineWidth(0.3);doc.line(X0,y,X1,y);doc.setLineWidth(0.6)};
+  const dt=(a,b,c,d)=>{doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.text(a,X0+3,y+R-4.5);doc.setFontSize(9);doc.text(c,X0+W*0.52,y+R-4.5);
+    doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.text(b,X0+W*0.37,y+R-4.5,{align:'center'});doc.text(d,X0+W*0.88,y+R-4.5,{align:'center'});y+=R;doc.setLineWidth(0.3);doc.line(X0,y,X1,y);doc.setLineWidth(0.6)};
   dt('FECHA DE INICIO',fdate(v.fini),'FECHA DE TERMINO',fdate(v.ffin));
   dt('HORA INICIAL',v.hini,'HORA FINAL',v.hfin);
   band('FALLA ENCONTRADA','CAUSA DE FALLA');
-  let h=42;boxText(doc,v.falla||'–',X0+6,y+2,W/2-12,h-4,{center:true});boxText(doc,v.causa||'–',X0+W/2+6,y+2,W/2-12,h-4,{center:true});y+=h;
+  let h=42;boxText(doc,v.falla,X0+6,y+2,W/2-12,h-4,{center:true,fs:8.5});boxText(doc,v.causa,X0+W/2+6,y+2,W/2-12,h-4,{center:true,fs:8.5});y+=h;
   band('DESCRIPCION DE LA TAREA REALIZADA');
-  h=130;boxText(doc,v.desc,X0+4,y+4,W-8,h-8);y+=h;
+  h=150;boxText(doc,v.desc,X0+3,y+4,W-8,h-8,{fs:8.5});y+=h;
   band('TRABAJADORES','SUPERVISOR/CAPATAZ');
-  h=48;boxText(doc,v.trab,X0+4,y+3,W/2-8,h-6);boxText(doc,v.sup,X0+W/2+4,y+3,W/2-8,h-6,{center:true});y+=h;
+  h=56;boxText(doc,String(v.trab||'').split('\n').map(x=>x.split(' – ')[0]).join('\n'),X0+3,y+3,W/2-8,h-6,{fs:8.5});boxText(doc,String(v.sup||'').split(' – ')[0],X0+W/2+4,y+3,W/2-8,h-6,{center:true,fs:8.5});y+=h;
   band('MATERIALES USADOS');
-  h=72;boxText(doc,v.mat,X0+4,y+4,W-8,h-8);y+=h;
+  h=100;boxText(doc,v.mat,X0+3,y+4,W-8,h-8,{fs:8.5});y+=h;
   band('OBSERVACIONES');
-  h=52;boxText(doc,v.obs,X0+4,y+4,W-8,h-8);y+=h;
+  h=62;boxText(doc,v.obs,X0+3,y+4,W-8,h-8,{fs:8.5});y+=h;
   doc.setLineWidth(0.3);doc.line(X0,y,X1,y);doc.setLineWidth(0.6);
   row('ESTADO DE EQUIPO',v.eqest);
   band('FIRMA DE RESPONSABLES');
-  h=756-y;const half=W/2;
+  h=Math.max(70,772-y);const half=W/2;
   [[s1,String(fl[0]).toUpperCase(),(v.trab.split('\n')[0]||'').split(' – ')[0]],[s2,String(fl[1]).toUpperCase(),String(v.sup||'').split(' – ')[0]]].forEach(([s,lab,nm],i)=>{
     const bx=X0+i*half,lineY=y+h-20;
     if(s){let sh=h-30,sw=sh*s.r;if(sw>half-40){sw=half-40;sh=sw/s.r}doc.addImage(s.d,'PNG',bx+(half-sw)/2,lineY-sh,sw,sh)}
