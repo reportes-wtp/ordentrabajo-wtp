@@ -283,7 +283,7 @@ function crearDashboard(workbook: ExcelScript.Workbook, rehacer: boolean) {
 
   // ---------- lo que hay que decidir ----------
   titulo(17, 'LO QUE HAY QUE DECIDIR', '');
-  const bad = 'LET(b,FILTER(tblOT[N° BIEN],Filtro*(esCorr>0),""),u,UNIQUE(b),c,BYROW(u,LAMBDA(x,SUM(--(b=x)))),IF(INDEX(u,1)="","",INDEX(SORTBY(u,c,-1),1)&" con "&MAX(c)&" correctivos"))';
+  const bad = 'LET(b,FILTER(tblOT[N° BIEN],Filtro*(esCorr>0)*(tblOT[N° BIEN]<>""),""),u,UNIQUE(b),c,BYROW(u,LAMBDA(x,SUM(--(b=x)))),IF(INDEX(u,1)="","",INDEX(SORTBY(u,c,-1),1)&" con "&MAX(c)&" correctivos"))';
   const sis = 'LET(s,FILTER(tblOT[SISTEMA],Filtro*(esCorr>0)*(tblOT[SISTEMA]<>""),""),u,UNIQUE(s),c,BYROW(u,LAMBDA(x,SUM(--(s=x)))),IF(INDEX(u,1)="","",INDEX(SORTBY(u,c,-1),1)&" ("&MAX(c)&" correctivos)"))';
   const ins = [
     '=IF(AR4=0,"✔  Sin correctivos en el periodo.","🛠  Equipo crítico: "&IFERROR(' + bad + ',"—")&". Revisar con el proveedor cambio de equipo o mantenimiento mayor.")',
@@ -396,12 +396,12 @@ function crearDashboard(workbook: ExcelScript.Workbook, rehacer: boolean) {
   titulo(64, 'EQUIPOS CRÍTICOS (BAD ACTORS)', 'Los 10 equipos con más correctivos del periodo: candidatos a revisión con el proveedor');
   cabecera(66, ['N° BIEN', 'EQUIPO', 'CORRECTIVOS', 'H. PARADA', 'HH', 'ÚLTIMA', 'DM', 'SISTEMA QUE MÁS FALLA']);
   cuerpo(67, 76);
-  f('B67', '=LET(m,Filtro*(esCorr>0),b,FILTER(tblOT[N° BIEN],m,""),e,FILTER(tblOT[EQUIPO],m,""),p,FILTER(hPar,m,0),h,FILTER(' + NUM('HORAS HOMBRE') + ',m,0),d,FILTER(fIni,m,0),s,FILTER(tblOT[SISTEMA],m,""),u,UNIQUE(b),c,BYROW(u,LAMBDA(x,SUM(--(b=x)))),IF(INDEX(u,1)="","Sin correctivos en el periodo",TAKE(SORTBY(HSTACK(u,BYROW(u,LAMBDA(x,INDEX(FILTER(e,b=x),1))),c,BYROW(u,LAMBDA(x,SUM((b=x)*p))),BYROW(u,LAMBDA(x,SUM((b=x)*h))),BYROW(u,LAMBDA(x,MAX((b=x)*d))),BYROW(u,LAMBDA(x,MAX(0,1-SUM((b=x)*p)/($K$7*nDias)))),BYROW(u,LAMBDA(x,LET(z,FILTER(s,(b=x)*(s<>""),"—"),q,UNIQUE(z),INDEX(SORTBY(q,BYROW(q,LAMBDA(y,SUM(--(z=y)))),-1),1))))),c,-1),10)))');
+  f('B67', '=LET(m,Filtro*(esCorr>0)*(tblOT[N° BIEN]<>""),b,FILTER(tblOT[N° BIEN],m,""),e,FILTER(tblOT[EQUIPO],m,""),p,FILTER(hPar,m,0),h,FILTER(' + NUM('HORAS HOMBRE') + ',m,0),d,FILTER(fIni,m,0),s,FILTER(tblOT[SISTEMA],m,""),u,UNIQUE(b),c,BYROW(u,LAMBDA(x,SUM(--(b=x)))),IF(INDEX(u,1)="","Sin correctivos en el periodo",TAKE(SORTBY(HSTACK(u,BYROW(u,LAMBDA(x,INDEX(FILTER(e,b=x),1))),c,BYROW(u,LAMBDA(x,SUM((b=x)*p))),BYROW(u,LAMBDA(x,SUM((b=x)*h))),BYROW(u,LAMBDA(x,MAX((b=x)*d))),BYROW(u,LAMBDA(x,IF(SUM((b=x)*p)=0,"—",MAX(0,1-SUM((b=x)*p)/($K$7*nDias))))),BYROW(u,LAMBDA(x,LET(z,FILTER(s,(b=x)*(s<>""),"—"),q,UNIQUE(z),INDEX(SORTBY(q,BYROW(q,LAMBDA(y,SUM(--(z=y)))),-1),1))))),c,-1),10)))');
   R('B67:B76').getFormat().getFont().setBold(true);
   R('D67:F76').setNumberFormat('#,##0.0'); R('D67:D76').setNumberFormat('0');
   R('G67:G76').setNumberFormat('dd/mm/yy'); R('H67:H76').setNumberFormat('0%');
   R('D66:H76').getFormat().setHorizontalAlignment(ExcelScript.HorizontalAlignment.center);
-  barras('D67:D76', C_CORR); barras('E67:E76', '#F2A65A');
+  barras('D67:D76', C_CORR); R('E67:F76').setNumberFormat('#,##0.0;-#,##0.0;"—"');
   regla('H67:H76', '=AND(ISNUMBER($H67),$H67<$L$7)', '', ROJO);
   regla('H67:H76', '=AND(ISNUMBER($H67),$H67>=$L$7)', '', VERDE);
 
