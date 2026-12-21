@@ -340,15 +340,6 @@ function crearDashboard(workbook: ExcelScript.Workbook, rehacer: boolean) {
   const s1 = [serie(c1, 0, 'Programadas', 'AB3:AB14', 'AA3:AA14'), serie(c1, 1, 'Correctivas', 'AC3:AC14', 'AA3:AA14')];
   s1.forEach(s => { try { s.setGapWidth(55); } catch (e) { /* opcional */ } });
   s1[0].getFormat().getFill().setSolidColor(C_PREV); s1[1].getFormat().getFill().setSolidColor(C_CORR);
-  try {
-    const l = c1.addChartSeries('% programado');
-    l.setValues(R('AD3:AD14')); l.setXAxisValues(R('AA3:AA14'));
-    l.setChartType(ExcelScript.ChartType.lineMarkers); l.setAxisGroup(ExcelScript.ChartAxisGroup.secondary);
-    l.getFormat().getLine().setColor(TEAL);
-    c1.getAxes().getChartAxis(ExcelScript.ChartAxisType.value, ExcelScript.ChartAxisGroup.secondary).setNumberFormat('0%');
-    c1.getAxes().getChartAxis(ExcelScript.ChartAxisType.value, ExcelScript.ChartAxisGroup.secondary).setMaximum(1);
-    c1.getAxes().getChartAxis(ExcelScript.ChartAxisType.value, ExcelScript.ChartAxisGroup.secondary).setMinimum(0);
-  } catch (e) { /* la línea es opcional */ }
   estilo(c1, 'OT por semana', ''); ejes(c1);
   // 2. mezcla de mantenimiento
   const c2 = W.addChart(ExcelScript.ChartType.doughnut, R('AG3:AG7'), ExcelScript.ChartSeriesBy.columns);
