@@ -142,9 +142,7 @@ function crearDashboard(workbook: ExcelScript.Workbook, rehacer: boolean) {
   let ws = workbook.getWorksheet('DASHBOARD');
   if (ws && rehacer) { ws.delete(); ws = undefined; }
   if (ws) return;
-  const NOMBRES = ['fini', 'fdim', 'filtro', 'filtrop', 'escorr', 'esfalla', 'hpar', 'ndias'];
-  workbook.getNames().forEach(n => { if (NOMBRES.indexOf(n.getName().toLowerCase()) >= 0) n.delete(); });
-  workbook.getWorksheets().forEach(h => h.getNames().forEach(n => { if (NOMBRES.indexOf(n.getName().toLowerCase()) >= 0) n.delete(); }));
+  workbook.getNames().forEach(n => { if (['fini', 'fdim', 'filtro', 'filtrop', 'escorr', 'esfalla', 'hpar', 'ndias'].indexOf(n.getName().toLowerCase()) >= 0) n.delete(); });
   workbook.getApplication().setCalculationMode(ExcelScript.CalculationMode.automatic); // en manual Excel rechaza los nombres
   ws = workbook.addWorksheet('DASHBOARD');
   ws.setPosition(0);
@@ -156,7 +154,10 @@ function crearDashboard(workbook: ExcelScript.Workbook, rehacer: boolean) {
   const C_PREV = '#257DE0', C_CORR = '#F47230', C_ENG = '#00A888', C_INS = '#E0A100', C_OTR = '#9AA6B0';
   // ---------- ayudas ----------
   const R = (a: string) => W.getRange(a);
-  const f = (a: string, v: string) => R(a).setFormula(v);
+  // columnas auxiliares (ocultas) en vez de nombres definidos: Excel web rechazaba los nombres
+  const AUX: { [k: string]: string } = { FiltroP: '$BC$3#', Filtro: '$BB$3#', fIni: '$BD$3#', fDim: '$BE$3#', nDias: '$BF$3', esCorr: '$BG$3#', esFalla: '$BH$3#', hPar: '$BI$3#' };
+  const aux = (v: string) => v.replace(/\b(FiltroP|Filtro|fIni|fDim|nDias|esCorr|esFalla|hPar)\b/g, m => AUX[m]);
+  const f = (a: string, v: string) => R(a).setFormula(aux(v));
   const fuente = (a: string, size: number, bold: boolean, color: string) => { const ft = R(a).getFormat().getFont(); ft.setSize(size); ft.setBold(bold); ft.setColor(color); ft.setName('Arial'); };
   const txt = (a: string, v: string, size: number, bold: boolean, color: string) => { R(a).setValue(v); fuente(a, size, bold, color); };
   const fill = (a: string, c: string) => R(a).getFormat().getFill().setColor(c);
@@ -221,14 +222,15 @@ function crearDashboard(workbook: ExcelScript.Workbook, rehacer: boolean) {
   R('G7').getDataValidation().setRule({ list: { inCellDropDown: true, source: '=$AZ$1:$AZ$200' } });
 
   // ---------- nombres ----------
-  workbook.addNamedItem('fIni', '=IF(ISNUMBER(tblOT[FECHA INICIO]),tblOT[FECHA INICIO],IFERROR(DATEVALUE(tblOT[FECHA INICIO]),0))');
-  workbook.addNamedItem('fDim', '=IF(DASHBOARD!$D$7="TODOS",1,tblOT[FRENTE]=DASHBOARD!$D$7)*IF(DASHBOARD!$F$7="TODOS",1,LEFT(tblOT[TURNO],1)=LEFT(DASHBOARD!$F$7,1))*IF(DASHBOARD!$G$7="TODOS",1,tblOT[EQUIPO]=DASHBOARD!$G$7)');
-  workbook.addNamedItem('Filtro', '=(fIni>=DASHBOARD!$B$7)*(fIni<=DASHBOARD!$C$7)*fDim');
-  workbook.addNamedItem('FiltroP', '=(fIni>=2*DASHBOARD!$B$7-DASHBOARD!$C$7-1)*(fIni<DASHBOARD!$B$7)*fDim');
-  workbook.addNamedItem('nDias', '=DASHBOARD!$C$7-DASHBOARD!$B$7+1');
-  workbook.addNamedItem('esCorr', '=ISNUMBER(SEARCH("CORRECTIVO",tblOT[TIPO MANTTO]))+ISNUMBER(SEARCH("DAÑO",tblOT[TIPO MANTTO]))');
-  workbook.addNamedItem('esFalla', '=(tblOT[CLASIF KPI]="FALLA")*1');
-  workbook.addNamedItem('hPar', '=(tblOT[AFECTA OPERACION]="SI")*IFERROR(--tblOT[HORAS PARADA],0)');
+  R('BB2:BI2').setValues([['FILTRO', 'FILTRO ANT', 'FECHA', 'DIMENSION', 'DIAS', 'ES CORR', 'ES FALLA', 'H PARADA']]);
+  f('BD3', '=IF(ISNUMBER(tblOT[FECHA INICIO]),tblOT[FECHA INICIO],IFERROR(DATEVALUE(tblOT[FECHA INICIO]),0))');
+  f('BE3', '=IF(DASHBOARD!$D$7="TODOS",1,tblOT[FRENTE]=DASHBOARD!$D$7)*IF(DASHBOARD!$F$7="TODOS",1,LEFT(tblOT[TURNO],1)=LEFT(DASHBOARD!$F$7,1))*IF(DASHBOARD!$G$7="TODOS",1,tblOT[EQUIPO]=DASHBOARD!$G$7)');
+  f('BB3', '=(fIni>=DASHBOARD!$B$7)*(fIni<=DASHBOARD!$C$7)*fDim');
+  f('BC3', '=(fIni>=2*DASHBOARD!$B$7-DASHBOARD!$C$7-1)*(fIni<DASHBOARD!$B$7)*fDim');
+  f('BF3', '=DASHBOARD!$C$7-DASHBOARD!$B$7+1');
+  f('BG3', '=ISNUMBER(SEARCH("CORRECTIVO",tblOT[TIPO MANTTO]))+ISNUMBER(SEARCH("DAÑO",tblOT[TIPO MANTTO]))');
+  f('BH3', '=(tblOT[CLASIF KPI]="FALLA")*1');
+  f('BI3', '=(tblOT[AFECTA OPERACION]="SI")*IFERROR(--tblOT[HORAS PARADA],0)');
   const NUM = (col: string) => 'IFERROR(--tblOT[' + col + '],0)';
 
   // ---------- cálculos (ocultos): AR = periodo actual, AS = periodo anterior ----------
@@ -430,7 +432,7 @@ function crearDashboard(workbook: ExcelScript.Workbook, rehacer: boolean) {
   regla('G97:G106', '=$G97="OPERATIVO"', '', VERDE);
 
   txt('B108', 'DM = 1 − horas de parada en operación ÷ (flota × h/día × días). MTBF = horas disponibles ÷ fallas. MTTR = horas de parada por falla ÷ fallas. Flota, h/día y meta se editan en las celdas amarillas.', 8, false, GRIS);
-  R('R:AZ').setColumnHidden(true);
+  R('R:BI').setColumnHidden(true);
   W.getRange('B7').select();
 }
 
