@@ -56,6 +56,15 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .pick{position:relative;overflow:hidden;display:inline-flex;align-items:center;margin:0;font-size:16px;color:var(--ink)}
 .fi{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0;padding:0;min-height:0}
 .count{margin-left:auto;font:700 22px "Barlow Condensed",sans-serif}
+.qk{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:6px 0 4px}
+.qk button{min-height:56px;font-size:15px;line-height:1.15}
+.qk button[aria-pressed=true],.chips button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.chips button{min-height:40px;padding:6px 12px;font-size:15px}
+.fil{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 10px;margin:8px 0 0}
+.fil label{display:flex;align-items:center;gap:8px;font-weight:500;margin:0;padding:8px;border:1px solid var(--line);border-radius:8px}
+.fil input{width:22px;height:22px;min-height:0;margin:0}
+.ctrl.oculto{display:none}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .seg button{border:0;border-radius:0;background:transparent}
 .seg button[aria-pressed=true]{background:var(--teal);color:#fff}
@@ -104,7 +113,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <div class="brand"><img id="lb" alt="Logo"><img id="lp" alt="" hidden><button class="btn" id="nueva" type="button">Nueva OT</button></div>
   <h1>Orden de trabajo</h1>
   <p id="proy" style="margin:0 0 4px;font-weight:600;color:#fff;opacity:.85;font-size:14px"></p>
-  <p>Llena la OT, firma y agrega las fotos. Sale un solo PDF: OT + reporte fotográfico. <small style="opacity:.75">· v3.0</small></p>
+  <p>Llena la OT, firma y agrega las fotos. Sale un solo PDF: OT + reporte fotográfico. <small style="opacity:.75">· v3.1</small></p>
 </header>
 <div id="fpend" hidden style="position:sticky;top:0;z-index:50;background:#fff4d6;color:#7a4b00;border:1px solid #f0c36a;border-radius:8px;padding:6px 10px;margin:6px 12px;font-weight:700;font-size:14px;text-align:center"></div>
 <nav class="tabs" role="tablist"><button type="button" role="tab" id="tOt" aria-selected="true">📝 Orden de trabajo</button><button type="button" role="tab" id="tKpi" aria-selected="false">📊 KPIs</button></nav>
@@ -117,7 +126,18 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
     <div class="blb" id="tub" hidden style="background:light-dark(#fdecec,#3a1414);border-color:light-dark(#f2b8b8,#6e2626)"><span id="tubT"></span><button class="btn" type="button" id="tubB">Cerrar turno</button></div>
     <div style="margin-bottom:10px"><label for="yo">Este celular es de</label><select id="yo"><option value="">— Elige tu nombre —</option></select></div>
     <div class="row" style="gap:8px;margin-bottom:14px"><button class="btn" type="button" id="indB" style="flex:1">⏱ Tiempo no productivo</button><button class="btn" type="button" id="tcB" style="flex:1">🕔 Cerrar mi turno</button></div>
-    <h2>Datos de la OT</h2>
+<h2>¿Qué trabajo hiciste?</h2>
+    <p class="hint" style="margin:-4px 0 6px">Toca uno y la OT se llena sola. Solo revisa y corrige si hace falta.</p>
+    <div class="qk" id="qk">
+      <button class="btn" type="button" data-q="ENG">🛢 Engrase</button>
+      <button class="btn" type="button" data-q="PM">🔧 Preventivo programado</button>
+      <button class="btn" type="button" data-q="INS">🔍 Inspección</button>
+      <button class="btn" type="button" data-q="ADB">💧 AdBlue</button>
+      <button class="btn" type="button" data-q="ARR">🔋 Auxilio de arranque</button>
+      <button class="btn" type="button" data-q="COR">⚠️ Correctivo / otro</button>
+    </div>
+    <div id="filBox" hidden><label style="margin-top:8px">¿Qué cambiaste? <small>(marca todo lo que hiciste)</small></label><div class="fil" id="fil"></div></div>
+    <h2 style="margin-top:18px">Datos de la OT</h2>
     <div class="g">
       <div class="full"><label for="trabajo">Trabajo realizado <b>*</b></label><input type="text" id="trabajo" list="l_trabajo" placeholder="ENGRASE GENERAL AL EQUIPO"></div>
       <div><label for="ot">N° de OT</label><input type="text" id="ot" placeholder="LO ASIGNA PEMS" readonly tabindex="-1" style="opacity:.6;cursor:not-allowed"></div>
@@ -126,13 +146,15 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
       <div><label for="bien">Código / N° de equipo <b>*</b></label><input type="text" id="bien" list="l_bien" placeholder="B77620"></div>
       <div><label for="tipo">Tipo de mantenimiento</label><select id="tipo"></select></div>
       <div><label for="frente">Frente de trabajo</label><input type="text" id="frente" list="l_frente"></div>
-      <div><label for="horo">Horómetro / Km</label><input type="text" id="horo" inputmode="decimal" placeholder="3402"></div>
+      <div><label for="horo">Horómetro / Km</label><input type="text" id="horo" inputmode="decimal" placeholder="3402"><p class="hint" id="horoH" style="margin:4px 0 0"></p></div>
       <div><label for="unidad">Unidad</label><select id="unidad"><option>HR</option><option>KM</option></select></div>
     </div>
   </section>
 
   <section class="card">
     <h2>Duración de la tarea</h2>
+    <label>¿Cuánto duró? <small>(toca y las horas se llenan solas, terminando ahora)</small></label>
+    <div class="chips" id="durC"><button class="btn" type="button" data-d="30">30 min</button><button class="btn" type="button" data-d="60">1 h</button><button class="btn" type="button" data-d="90">1.5 h</button><button class="btn" type="button" data-d="120">2 h</button><button class="btn" type="button" data-d="180">3 h</button><button class="btn" type="button" data-d="240">4 h</button></div>
     <div class="g">
       <div><label for="fini">Fecha de inicio <b>*</b></label><input type="date" id="fini"></div>
       <div><label for="hini">Hora inicial</label><select id="hini"></select></div>
@@ -161,7 +183,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
     </div>
   </section>
 
-  <section class="card ctrl">
+  <p style="text-align:center;margin:0 0 14px"><button class="btn" type="button" id="ctrlT">Ver datos de control (KPI)</button></p>
+  <section class="card ctrl oculto">
     <h2>Control de mantenimiento</h2>
     <p class="hint" style="margin:-6px 0 12px">Estos datos van solo a la base de datos (no salen en el PDF) y alimentan los KPIs: DM, MTTR, MTBF y backlog.</p>
     <div class="g">
@@ -473,11 +496,11 @@ function otPage(doc,v,s1,s2){
     doc.addImage(s.d,'PNG',bx+(half-sw)/2,y+3,sw,sh);N(7);T(nm,bx+half/2,y+h-5,{align:'center'})});
   y+=h;doc.setLineWidth(0.6);doc.rect(X0,top,W,y-top);
 }
-function matTxt(){return reps.filter(r=>U(r.des)).map(r=>(r.can||'')+' '+U(r.und||'UND')+' – '+U(r.des)+(U(r.par)?' (N° PARTE '+U(r.par)+')':'')).join('\n')}
+function matTxt(){return reps.filter(r=>U(r.des)).map(r=>(+r.can>0?r.can+' '+U(r.und||'UND')+' – ':'')+U(r.des)+(U(r.par)?' (N° PARTE '+U(r.par)+')':'')).join('\n')}
 function check(){
   const need=[['trabajo','el trabajo realizado'],['bien','el N° de bien'],['fini','la fecha de inicio']];
   for(const[k,t]of need)if(!$(k).value.trim()){$(k).classList.add('bad');$(k).scrollIntoView({behavior:'smooth',block:'center'});$(k).focus({preventScroll:true});msg('Falta '+t+'.',true);return false}
-  const bad=reps.findIndex(r=>U(r.des)&&!(+r.can>0));if(bad>=0){const el=document.querySelector('[data-r="'+bad+'.can"]');el.classList.add('bad');el.scrollIntoView({behavior:'smooth',block:'center'});msg('Falta la cantidad del material '+(bad+1)+'.',true);return false}
+  const bad=-1;if(bad>=0){const el=document.querySelector('[data-r="'+bad+'.can"]');el.classList.add('bad');el.scrollIntoView({behavior:'smooth',block:'center'});msg('Falta la cantidad del material '+(bad+1)+'.',true);return false}
   return true;
 }
 $('gen').onclick=async()=>{
@@ -773,7 +796,70 @@ function tab(k){const kp=k==='kpi';document.body.classList.toggle('kpi',kp);$('t
 $('tOt').onclick=()=>tab('ot');$('tKpi').onclick=()=>tab('kpi');if(CFG.kpiEnApp===false){document.querySelector('nav.tabs').style.display='none'}else if(location.hash==='#kpis')setTimeout(()=>tab('kpi'),0);
 if(CFG.otPlaceholder){$('ot').placeholder=CFG.otPlaceholder};$('ot').value='';
 loadDraft();fillLists();fillCfg();compList();blUpd();pmUpd();$('l_mat').innerHTML=CAT().map(m=>'<option value="'+esc(m[0])+'">'+esc((m[1]||'')+(m[2]?' · '+m[2]:''))+'</option>').join('');render();setTimeout(()=>{flush();syncMaster();subirPdfs()},1500);
+// ===== Llenado rápido (plantillas sacadas del registro real de OT de WTP) =====
+(function(){
+const SV=(k,v)=>{const e=$(k);if(!e)return;e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))};
+const FIL=[['ACEITE','CAMBIO DE ACEITE DE MOTOR.','ACEITE DE MOTOR 15W40','GLN'],['FACE','CAMBIO DE FILTRO DE ACEITE DE MOTOR.','FILTRO DE ACEITE DE MOTOR','UND'],
+ ['FCOM','CAMBIO DE FILTRO DE COMBUSTIBLE.','FILTRO DE COMBUSTIBLE','UND'],['FSEP','CAMBIO DE FILTRO SEPARADOR DE AGUA.','FILTRO SEPARADOR DE AGUA','UND'],
+ ['FAIP','CAMBIO DE FILTRO DE AIRE PRIMARIO.','FILTRO DE AIRE PRIMARIO','UND'],['FAIS','CAMBIO DE FILTRO DE AIRE SECUNDARIO.','FILTRO DE AIRE SECUNDARIO','UND'],
+ ['FHID','CAMBIO DE FILTRO HIDRÁULICO.','FILTRO HIDRÁULICO','UND'],['ENG','ENGRASE GENERAL DEL EQUIPO.','GRASA','KG']];
+const fil=$('fil');fil.innerHTML=FIL.map(f=>'<label><input type="checkbox" value="'+f[0]+'"'+(['ACEITE','FACE','FCOM'].includes(f[0])?' checked':'')+'>'+(f[0]==='ENG'?'ENGRASE GENERAL':f[2].replace('ACEITE DE MOTOR 15W40','ACEITE DE MOTOR'))+'</label>').join('');
+const T={
+ ENG:{t:'ENGRASE GENERAL AL EQUIPO',tipo:'ENGRASE',f:'FALTA DE GRASA',c:'HORAS DE TRABAJO',d:['ENGRASE GENERAL DEL EQUIPO.','REVISIÓN DE LOS NIVELES DE FLUIDOS.'],m:[['GRASA','KG'],['TRAPO INDUSTRIAL','KG']],min:30,prog:'PROGRAMADO'},
+ PM:{t:'MANTENIMIENTO PREVENTIVO PROGRAMADO',tipo:'PREVENTIVO',f:'MANTENIMIENTO PROGRAMADO',c:'HORAS DE TRABAJO',d:[],m:[],min:60,prog:'PROGRAMADO'},
+ INS:{t:'INSPECCIÓN GENERAL DEL EQUIPO',tipo:'INSPECCION',f:'',c:'',d:['INSPECCIÓN GENERAL DEL EQUIPO.','VERIFICACIÓN DEL FUNCIONAMIENTO DE LUCES.','REVISIÓN DE LOS NIVELES DE FLUIDOS.'],m:[],min:30,prog:'PROGRAMADO'},
+ ADB:{t:'ABASTECIMIENTO DE ADBLUE',tipo:'RELLENO DE NIVELES',f:'BAJO NIVEL DE ADBLUE',c:'CONSUMO POR HORAS DE TRABAJO',d:['RELLENO DE ADBLUE AL EQUIPO.','REVISIÓN DE LOS NIVELES DE FLUIDOS.'],m:[['ADBLUE','GLN']],min:30,prog:'PROGRAMADO'},
+ ARR:{t:'AUXILIO DE ARRANQUE DE EQUIPO',tipo:'CORRECTIVO',f:'EQUIPO NO ARRANCA',c:'BATERÍA DESCARGADA',d:['AUXILIO DE ARRANQUE AL EQUIPO CON BATERÍA AUXILIAR.'],m:[],min:30,prog:'NO PROGRAMADO'},
+ COR:{t:'',tipo:'CORRECTIVO',f:'',c:'',d:[],m:[],min:30,prog:'NO PROGRAMADO'}};
+let cur='';
+function finDesc(){const e=$('eqest');if(!e)return;const L=$('desc').value.split('\n').filter(l=>l.trim()&&!/^EQUIPO (OPERATIVO|INOPERATIVO)/i.test(l.trim()));
+  if(L.length||cur)L.push('EQUIPO '+U(e.value)+'.');$('desc').value=L.join('\n')}
+window.finDesc=finDesc;
+function pmBuild(){if(cur!=='PM')return;const on=[...fil.querySelectorAll('input:checked')].map(x=>x.value),F2=FIL.filter(f=>on.includes(f[0]));
+  $('desc').value=[...F2.map(f=>f[1]),'REVISIÓN DE LOS NIVELES DE FLUIDOS.'].join('\n');finDesc();
+  reps=F2.map(f=>({des:f[2],und:f[3],can:'',par:''}));renderReps();saveDraft();upd()}
+fil.addEventListener('change',pmBuild);
+function aplicar(k){const t=T[k];cur=k;document.querySelectorAll('#qk button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.q===k));
+  $('filBox').hidden=k!=='PM';SV('trabajo',t.t);SV('tipo',t.tipo);SV('falla',t.f);SV('causa',t.c);$('desc').value=t.d.join('\n');
+  reps=t.m.map(m=>({des:m[0],und:m[1],can:'',par:''}));renderReps();
+  SV('prog',t.prog);SV('afop',t.prog==='PROGRAMADO'?'NO':'SI');
+  if(k==='PM')pmBuild();else finDesc();
+  if(!$('hini').value||!$('hfin').value)durar(t.min);kpiVer();saveDraft();upd();
+  if(k==='COR'){$('trabajo').focus();$('trabajo').scrollIntoView({behavior:'smooth',block:'center'})}else if(!$('bien').value){$('equipo').scrollIntoView({behavior:'smooth',block:'center'})}}
+document.querySelectorAll('#qk button').forEach(b=>b.onclick=()=>aplicar(b.dataset.q));
+$('eqest').addEventListener('change',()=>{finDesc();saveDraft()});
+// duración: termina ahora (redondeado a media hora) y empieza X minutos antes
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),hm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+function durar(mins){const T0=cur&&T[cur]?T[cur].min:30;mins=Math.max(mins,T0);const e=new Date();e.setSeconds(0,0);e.setMinutes(Math.round(e.getMinutes()/30)*30);const i=new Date(e.getTime()-mins*60000);
+  $('fini').value=ymd(i);$('ffin').value=ymd(e);SV('hini',hm(i));SV('hfin',hm(e));document.querySelectorAll('#durC button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===mins));
+  const h=i.getHours();SV('turno',h>=6&&h<18?'DIA':'NOCHE');if(typeof ctrlUpd==='function')ctrlUpd();saveDraft()}
+document.querySelectorAll('#durC button').forEach(b=>b.onclick=()=>durar(+b.dataset.d));
+// datos de control: solo a la vista en correctivos
+let kpiMan=false;function kpiVer(){const t=U($('tipo').value),v=kpiMan||/CORRECTIVO|DAÑO/.test(t);document.querySelector('.ctrl').classList.toggle('oculto',!v);$('ctrlT').textContent=v?'Ocultar datos de control (KPI)':'Ver datos de control (KPI)'}
+$('ctrlT').onclick=()=>{kpiMan=!kpiMan||document.querySelector('.ctrl').classList.contains('oculto');kpiVer()};$('tipo').addEventListener('change',kpiVer);
+// horómetro: muestra el último de ese equipo y avisa si está mal
+const HM=()=>{try{return JSON.parse(store.get('ot_horo')||'{}')}catch(e){return{}}};
+function horoH(){const b=U($('bien').value),l=HM()[b];$('horoH').textContent=l?'Último registrado en este celular: '+l.v+' '+(l.u||'')+' ('+l.f.split('-').reverse().join('/')+')':''}
+$('bien').addEventListener('change',horoH);$('bien').addEventListener('input',horoH);
+let avisoHoro=0;
+document.addEventListener('click',e=>{if(!e.target.closest||!e.target.closest('#gen'))return;finDesc();
+  const h=parseFloat(String($('horo').value).replace(',','.')),l=HM()[U($('bien').value)];let m='';
+  if(!$('horo').value.trim()||h===0)m='El horómetro está vacío o en 0.';else if(l&&h<+l.v)m='El horómetro ('+h+') es menor que el último registrado ('+l.v+').';
+  if(m&&Date.now()-avisoHoro>20000){avisoHoro=Date.now();e.stopImmediatePropagation();e.preventDefault();$('horo').classList.add('bad');$('horo').scrollIntoView({behavior:'smooth',block:'center'});
+    msg('⚠️ '+m+' Corrígelo, o vuelve a tocar Generar PDF si está bien.',true)}},true);
+// al terminar una OT: se recuerdan equipo de trabajo, supervisor, frente y horómetro
+const limpiar0=limpiar;
+limpiar=function(keepPdf){const mem={trab:$('trab').value,sup:$('sup').value,frente:$('frente').value};
+  if(keepPdf){const b=U($('bien').value),v=$('horo').value.trim();if(b&&v){const m=HM();m[b]={v,u:$('unidad').value,f:$('fini').value};store.set('ot_horo',JSON.stringify(m))}}
+  limpiar0(keepPdf);cur='';document.querySelectorAll('#qk button').forEach(b=>b.setAttribute('aria-pressed','false'));$('filBox').hidden=true;document.querySelectorAll('#durC button').forEach(b=>b.setAttribute('aria-pressed','false'));
+  if(mem.trab){$('trab').value=mem.trab;trabRender(true)}if(mem.sup){$('sup').value=mem.sup;supRender()}if(mem.frente)$('frente').value=mem.frente;
+  $('hini').value=$('hfin').value='';kpiMan=false;kpiVer();horoH();saveDraft()};
+// títulos estándar en la lista de "Trabajo realizado"
+const TL=['ENGRASE GENERAL AL EQUIPO','MANTENIMIENTO PREVENTIVO PROGRAMADO','INSPECCIÓN GENERAL DEL EQUIPO','ABASTECIMIENTO DE ADBLUE','AUXILIO DE ARRANQUE DE EQUIPO'];
+setTimeout(()=>{const l=$('l_trabajo'),have=new Set([...l.options].map(o=>o.value));TL.forEach(t=>{if(!have.has(t))l.insertAdjacentHTML('afterbegin','<option value="'+t+'">')});kpiVer();horoH()},500);
+})();
 }
+
 </script>
 </body>
 </html>
