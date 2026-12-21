@@ -5,7 +5,7 @@
 // Si el ID ya existe, actualiza esa fila (no duplica).
 
 function main(workbook: ExcelScript.Workbook, datos: string, rutaPdf: string): string {
-  const d = JSON.parse(datos);
+  const d = JSON.parse(datos) as { [k: string]: unknown };
   const accion = String(d.accion || 'ot');
 
   const OT: string[][] = [
@@ -76,14 +76,14 @@ function main(workbook: ExcelScript.Workbook, datos: string, rutaPdf: string): s
   if (accion === 'indirecto' || accion === 'turno') {
     const cols = accion === 'indirecto' ? IND : TUR;
     const t = accion === 'indirecto' ? tabla('NO_PRODUCTIVO', 'tblIndirectos', IND) : tabla('TURNOS', 'tblTurnos', TUR);
-    guardar(t, cols.map(c => c[1] === 'registro' ? fechaPeru(d.registro) : val(d[c[1]])), -1);
+    guardar(t, cols.map(c => c[1] === 'registro' ? fechaPeru(String(d.registro || '')) : val(d[c[1]])), -1);
     return 'OK ' + accion;
   }
 
   // --- OT ---
   const tO = tabla('OT', 'tblOT', OT);
   const fila = OT.map(c => {
-    if (c[1] === 'registro') return fechaPeru(d.registro);
+    if (c[1] === 'registro') return fechaPeru(String(d.registro || ''));
     if (c[1] === 'pdf') return rutaPdf || '';
     if (c[1] === 'ot') return d.ot ? val(d.ot) : 'SIN ASIGNAR';
     return val(d[c[1]]);
