@@ -650,13 +650,13 @@ $('share').onclick=async()=>{if(!lastPdf)return;try{await navigator.share({files
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 function fillCfg(){const m=EQ(),u=a=>[...new Set(a.filter(Boolean))];
   bienList();
-  $('l_equipo').innerHTML=u(m.map(r=>r[0])).map(x=>'<option value="'+esc(x)+'">').join('');
+  $('l_equipo').innerHTML=u(m.map(r=>r[0])).sort((a,b)=>a.localeCompare(b,'es')).map(x=>'<option value="'+esc(x)+'">').join('');
   $('l_frente').innerHTML=u([...(CFG.frentes||[]),...(hist().frente||[])]).map(x=>'<option value="'+esc(x)+'">').join('');
   $('l_sup').innerHTML=u([...(CFG.supervisores||[]),...(hist().sup||[])]).map(x=>'<option value="'+esc(x)+'">').join('');
   }
 // la lista de N° de bien se filtra por el tipo de equipo elegido
 const SA=x=>U(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-function bienList(){const m=EQ(),e=SA($('equipo').value),f=e?m.filter(r=>SA(r[0])===e):[],L=f.length?f:m;
+function bienList(){const m=EQ(),e=SA($('equipo').value),f=e?m.filter(r=>SA(r[0])===e):[],L=(f.length?f:m).slice().sort((a,b)=>String(a[1]).localeCompare(String(b[1]),'es',{numeric:true}));
   $('l_bien').innerHTML=L.map(r=>'<option value="'+esc(r[1])+'">'+esc(r[0]+' '+(r[4]||'')+' '+(r[5]||''))+'</option>').join('')}
 $('equipo').addEventListener('input',bienList);$('equipo').addEventListener('change',()=>{bienList();const r=EQ().find(x=>U(x[1])===U($('bien').value));if(r&&SA($('equipo').value)&&SA(r[0])!==SA($('equipo').value)){$('bien').value='';saveDraft()}});
 $('bien').addEventListener('change',()=>{const r=EQ().find(x=>U(x[1])===U($('bien').value));if(r&&U($('equipo').value)!==U(r[0])){$('equipo').value=r[0];bienList();saveDraft()}});
