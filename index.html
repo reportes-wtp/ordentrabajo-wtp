@@ -275,7 +275,8 @@ function store0(k){try{return localStorage.getItem(k)}catch(e){return null}}
 const F=['trabajo','ot','estado','equipo','bien','tipo','frente','horo','unidad','fini','hini','ffin','hfin','falla','causa','desc','trab','sup','obs','pm','blhh','eqest','cod','turno','prog','afop','sist','comp','modo','ccat','pini','pfin','hh','blog','prio','blogd'];
 const HIST=['trabajo','equipo','bien','frente','sup','cod'];
 let photos=[],uid=0,mode='cover',busy=false,lastPdf=null,reps=[],otId='',origen=null,avi=null;
-const newId=()=>'OT-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,6).toUpperCase();
+const sello=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'-'+z(d.getHours())+z(d.getMinutes())+'-'+'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]+'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]};
+const newId=()=>'OT-'+sello();
 let LOGO_B='',LOGO_B_R=1,LOGO_P='',LOGO_P_R=1;
 async function logoData(src){if(!src)return null;try{const im=await new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=src});
   const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0);
@@ -607,7 +608,7 @@ $('indB').onclick=()=>{$('iFe').value=today();$('iHi').value=$('iHf').value='';$
 $('iNo').onclick=()=>$('idlg').classList.remove('on');$('iTr').onchange=indInfo;
 $('iSi').onclick=async()=>{const hi=$('iHi').value,hf=$('iHf').value;if(!hi||!hf){$('iMsg').textContent='Pon la hora de inicio y de fin.';return}
   const[a,b]=[hi,hf].map(x=>{const[h,m]=x.split(':');return +h*60+ +m});let d=b-a;if(d<=0)d+=1440;const hrs=Math.round(d/60*100)/100;if(hrs>12){$('iMsg').textContent='Revisa las horas: salen más de 12 h.';return}
-  const rec={accion:'indirecto',id:'IND-'+Date.now().toString(36).toUpperCase(),registro:new Date().toISOString(),fecha:$('iFe').value,trabajador:$('iTr').value,tipo:$('iTi').value,hora_inicio:hi,hora_fin:hf,horas:hrs,detalle:U($('iOb').value)};
+  const rec={accion:'indirecto',id:'IND-'+sello(),registro:new Date().toISOString(),fecha:$('iFe').value,trabajador:$('iTr').value,tipo:$('iTi').value,hora_inicio:hi,hora_fin:hf,horas:hrs,detalle:U($('iOb').value)};
   const L=JSON.parse(store.get('ot_ind')||'[]');L.push(rec);store.set('ot_ind',JSON.stringify(L));
   let ok=true;if(SHEET_URL){ok=await send(rec);if(!ok)queue(rec)}
   $('iMsg').textContent='✓ Guardado: '+rec.tipo+' · '+hrs+' h'+(SHEET_URL&&!ok?' (sin señal: se enviará solo)':'')+'.';$('iHi').value=$('iHf').value='';$('iOb').value='';setTimeout(indInfo,1500);
