@@ -428,7 +428,7 @@ $('dSi').onclick=()=>{if(avi)avEstado(avi.id,...(avi.prev||['PENDIENTE','','']))
 const fdate=v=>{if(!v)return'';const[a,m,d]=v.split('-');return d+'/'+m+'/'+a};
 function loadImg(url){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('img'));im.src=url})}
 const PW=595.28,PH=841.89,MX=48,TOP=74,BOT=800,GX=22,GY=16;
-const CW=(PW-2*MX-GX)/2,CH=(BOT-TOP-2*GY)/3,SC=3;
+const CW=(PW-2*MX-GX)/2,CH=(BOT-TOP-2*GY)/3,SC=2.2;
 const fileUrl=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)});
 async function cellJpg(url,file){
   let im;try{im=await loadImg(url)}catch(e){if(!file)throw e;try{im=await createImageBitmap(file)}catch(e2){im=await loadImg(await fileUrl(file))}}
@@ -436,7 +436,7 @@ async function cellJpg(url,file){
   const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);
   const iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height,s=mode==='cover'?Math.max(w/iw,h/ih):Math.min(w/iw,h/ih);
   const dw=iw*s,dh=ih*s;x.imageSmoothingQuality='high';x.drawImage(im,(w-dw)/2,(h-dh)/2,dw,dh);
-  const d=c.toDataURL('image/jpeg',0.82);c.width=c.height=0;return d;
+  const d=c.toDataURL('image/jpeg',0.7);c.width=c.height=0;return d;
 }
 function photoHeader(doc,p,n){
   const lh=30;if(LOGO_B)doc.addImage(LOGO_B,'JPEG',MX,20,Math.min(lh*LOGO_B_R,150),Math.min(lh*LOGO_B_R,150)/LOGO_B_R);
