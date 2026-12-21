@@ -120,13 +120,13 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
     <h2>Datos de la OT</h2>
     <div class="g">
       <div class="full"><label for="trabajo">Trabajo realizado <b>*</b></label><input type="text" id="trabajo" list="l_trabajo" placeholder="ENGRASE GENERAL AL EQUIPO"></div>
-      <div><label for="ot">N° de OT</label><input type="text" id="ot" inputmode="numeric" placeholder="7920413"></div>
+      <div><label for="ot">N° de OT</label><input type="text" id="ot" placeholder="LO ASIGNA PEMS" readonly tabindex="-1" style="opacity:.6;cursor:not-allowed"></div>
       <div><label for="estado">Estado de OT</label><select id="estado"><option>Creada</option><option>En proceso</option><option>Completada</option><option>Cerrada</option></select></div>
       <div><label for="equipo">Equipo</label><input type="text" id="equipo" list="l_equipo" placeholder="EXCAVADORA"></div>
-      <div><label for="bien">Código / N° de equipo <b>*</b></label><input type="text" id="bien" list="l_bien" placeholder="CAR-003"></div>
+      <div><label for="bien">Código / N° de equipo <b>*</b></label><input type="text" id="bien" list="l_bien" placeholder="B77620"></div>
       <div><label for="tipo">Tipo de mantenimiento</label><select id="tipo"></select></div>
       <div><label for="frente">Frente de trabajo</label><input type="text" id="frente" list="l_frente"></div>
-      <div><label for="horo">Horómetro / Km</label><input type="text" id="horo" inputmode="decimal" placeholder="29413"></div>
+      <div><label for="horo">Horómetro / Km</label><input type="text" id="horo" inputmode="decimal" placeholder="3402"></div>
       <div><label for="unidad">Unidad</label><select id="unidad"><option>HR</option><option>KM</option></select></div>
     </div>
   </section>
@@ -628,12 +628,17 @@ $('again').onclick=bajar;
 $('share').onclick=async()=>{if(!lastPdf)return;try{await navigator.share({files:[new File([lastPdf.blob],lastPdf.name,{type:'application/pdf'})],title:lastPdf.name})}catch(e){}};
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 function fillCfg(){const m=EQ(),u=a=>[...new Set(a.filter(Boolean))];
-  $('l_bien').innerHTML=m.map(r=>'<option value="'+esc(r[1])+'">'+esc(r[0]+' '+(r[4]||'')+' '+(r[5]||''))+'</option>').join('');
+  bienList();
   $('l_equipo').innerHTML=u(m.map(r=>r[0])).map(x=>'<option value="'+esc(x)+'">').join('');
   $('l_frente').innerHTML=u([...(CFG.frentes||[]),...(hist().frente||[])]).map(x=>'<option value="'+esc(x)+'">').join('');
   $('l_sup').innerHTML=u([...(CFG.supervisores||[]),...(hist().sup||[])]).map(x=>'<option value="'+esc(x)+'">').join('');
   }
-$('bien').addEventListener('change',()=>{const r=EQ().find(x=>U(x[1])===U($('bien').value));if(r&&!$('equipo').value){$('equipo').value=r[0];saveDraft()}});
+// la lista de N° de bien se filtra por el tipo de equipo elegido
+const SA=x=>U(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function bienList(){const m=EQ(),e=SA($('equipo').value),f=e?m.filter(r=>SA(r[0])===e):[],L=f.length?f:m;
+  $('l_bien').innerHTML=L.map(r=>'<option value="'+esc(r[1])+'">'+esc(r[0]+' '+(r[4]||'')+' '+(r[5]||''))+'</option>').join('')}
+$('equipo').addEventListener('input',bienList);$('equipo').addEventListener('change',()=>{bienList();const r=EQ().find(x=>U(x[1])===U($('bien').value));if(r&&SA($('equipo').value)&&SA(r[0])!==SA($('equipo').value)){$('bien').value='';saveDraft()}});
+$('bien').addEventListener('change',()=>{const r=EQ().find(x=>U(x[1])===U($('bien').value));if(r&&U($('equipo').value)!==U(r[0])){$('equipo').value=r[0];bienList();saveDraft()}});
 const NM=x=>U(x).split(' – ')[0];
 function supRender(){const sel=$('supSel');if(!sel)return;let cur=U($('sup').value);const L=(CFG.supervisores||[]).map(U);const m=L.find(x=>NM(x)===NM(cur));if(cur&&m&&m!==cur){cur=m;$('sup').value=m;saveDraft()}if(cur&&!L.includes(cur))L.push(cur);
   sel.innerHTML='<option value="">— Seleccionar supervisor —</option>'+L.map(x=>'<option'+(x===cur?' selected':'')+' value="'+esc(x)+'">'+esc(x)+'</option>').join('')}
@@ -766,7 +771,7 @@ avUpd();
 function tab(k){const kp=k==='kpi';document.body.classList.toggle('kpi',kp);$('tOt').setAttribute('aria-selected',!kp);$('tKpi').setAttribute('aria-selected',kp);
   if(kp){$('kf').src='dashboard.html?embed=1&t='+Date.now();$('tKpi').scrollIntoView({block:'start'})}history.replaceState(null,'',kp?'#kpis':'#')}
 $('tOt').onclick=()=>tab('ot');$('tKpi').onclick=()=>tab('kpi');if(CFG.kpiEnApp===false){document.querySelector('nav.tabs').style.display='none'}else if(location.hash==='#kpis')setTimeout(()=>tab('kpi'),0);
-if(CFG.otPlaceholder){$('ot').placeholder=CFG.otPlaceholder;$('ot').removeAttribute('inputmode')}
+if(CFG.otPlaceholder){$('ot').placeholder=CFG.otPlaceholder};$('ot').value='';
 loadDraft();fillLists();fillCfg();compList();blUpd();pmUpd();$('l_mat').innerHTML=CAT().map(m=>'<option value="'+esc(m[0])+'">'+esc((m[1]||'')+(m[2]?' · '+m[2]:''))+'</option>').join('');render();setTimeout(()=>{flush();syncMaster();subirPdfs()},1500);
 }
 </script>
