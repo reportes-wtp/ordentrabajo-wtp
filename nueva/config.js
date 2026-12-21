@@ -16,7 +16,7 @@ window.CFG = {
   // --- Dónde se guardan las OT ---
   // 'microsoft': PDF en OneDrive (APP_OT) + fila en el Excel BASE_OT, vía el flujo de Power Automate "APP OT".
   // url: la URL del disparador HTTP del flujo APP OT. masterUrl: el flujo de inspecciones (da la lista de equipos del MASTER).
-  backend: { tipo: 'microsoft', url: '', masterUrl: 'https://default22d635a339304779a82d155e2d13b7.5e.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/05/workflows/5e3d95a3f0ae46a783c5714bb03817ab/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=Nns1lptzuDGLMAMIN7xug0GOKOXIOx3hVKjpTka2BD0' },
+  backend: { tipo: 'microsoft', url: 'https://default22d635a339304779a82d155e2d13b7.5e.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/27/workflows/4d70e8487b7e49e4bdbebed6201f39cf/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=xQGrzZj9uA8saAPA-LQ30VZ19SgE4hq0dA01JBBlJQg', masterUrl: 'https://default22d635a339304779a82d155e2d13b7.5e.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/05/workflows/5e3d95a3f0ae46a783c5714bb03817ab/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=Nns1lptzuDGLMAMIN7xug0GOKOXIOx3hVKjpTka2BD0' },
   carpetaPdf: 'PDF',                    // dentro de APP_OT: PDF/2026/12 DICIEMBRE/21-12-2026/archivo.pdf
   preuso: { off: true },               // en WTP no hay app de pre-uso conectada
 
