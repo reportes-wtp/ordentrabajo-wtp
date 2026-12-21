@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard de mantenimiento · WTP</title>
+<link rel="icon" type="image/png" href="../favicon.png">
+<meta name="theme-color" content="#0f2230">
+<script src="../config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{color-scheme:light;
+  --bg:#eef2f6;--surface-1:#ffffff;--surface-2:#f6f8fa;--line:#e1e6eb;--text-primary:#14202b;--text-secondary:#5d6b77;--head:#0f2230;--head2:#173447;
+  --s-prev:#257de0;--s-corr:#f47230;--s-eng:#00b894;--s-ins:#f2a600;--s-adb:#ee7fac;--grid:#edf0f3;
+  --good:#0a7d32;--warn:#b26b00;--crit:#c62828;--goodbg:#e3f4e8;--warnbg:#fff3dc;--critbg:#fdecea}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;
+  --bg:#0d1216;--surface-1:#161c21;--surface-2:#1c242a;--line:#2a333a;--text-primary:#eef2f5;--text-secondary:#9aa6b0;--head:#081620;--head2:#0f2230;
+  --s-prev:#338ced;--s-corr:#e76624;--s-eng:#00a888;--s-ins:#d28e05;--s-adb:#e24d8b;--grid:#232b31;
+  --good:#3cb56a;--warn:#e0a030;--crit:#ef5350;--goodbg:#123020;--warnbg:#3a2c10;--critbg:#3a1616}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text-primary);font:14px/1.45 Inter,"Segoe UI",Roboto,Arial,sans-serif}
+header{background:linear-gradient(120deg,var(--head),var(--head2));color:#fff;padding:14px max(3vw,14px) 0}
+.hd{max-width:1440px;margin:0 auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.hd img{height:36px;background:#fff;border-radius:7px;padding:3px 7px}
+.hd .t{flex:1;min-width:240px}
+.hd h1{font-size:21px;margin:0;font-weight:700;letter-spacing:.2px}
+.hd p{margin:2px 0 0;opacity:.75;font-size:12.5px}
+.live{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);padding:5px 10px;border-radius:20px;font-size:12px}
+.dot{width:8px;height:8px;border-radius:50%;background:#9aa}.dot.on{background:#2ecc71;box-shadow:0 0 0 4px rgba(46,204,113,.2)}
+.bar{max-width:1440px;margin:12px auto 0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 0 14px}
+.seg{display:inline-flex;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:9px;overflow:hidden}
+.seg button{font:600 13px inherit;font-family:inherit;color:#dfe8ee;background:transparent;border:0;padding:8px 13px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#fff;color:var(--head)}
+.bar select{font:13px inherit;font-family:inherit;padding:8px 10px;border-radius:9px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;max-width:220px}
+.bar select option{color:#000}
+.bar label{font-size:11px;opacity:.7;margin-right:-4px}
+main{max-width:1440px;margin:0 auto;padding:16px max(3vw,14px) 40px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}@media (max-width:800px){.kpis{grid-template-columns:repeat(2,1fr)}.kpi .v{font-size:25px}}
+.kpi{background:var(--surface-1);border:1px solid var(--line);border-radius:14px;padding:12px 14px 8px;position:relative;overflow:hidden}
+.kpi .l{font-size:11.5px;color:var(--text-secondary);font-weight:700;text-transform:uppercase;letter-spacing:.4px;display:flex;justify-content:space-between;gap:6px}
+.kpi .v{font-size:30px;font-weight:750;margin:3px 0 0;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.kpi .v small{font-size:14px;font-weight:600;color:var(--text-secondary);margin-left:3px}
+.kpi .d{font-size:12px;color:var(--text-secondary);min-height:17px}
+.kpi canvas{width:100%!important;height:34px!important;margin-top:4px}
+.pill{font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:10px;white-space:nowrap}
+.pill.good{background:var(--goodbg);color:var(--good)}.pill.warn{background:var(--warnbg);color:var(--warn)}.pill.crit{background:var(--critbg);color:var(--crit)}.pill.app{background:var(--surface-2);color:var(--text-secondary);border:1px solid var(--line)}
+.up{color:var(--good)}.dn{color:var(--crit)}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:12px;margin-top:12px}
+.card{background:var(--surface-1);border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0}
+.card h2{font-size:15px;margin:0;display:flex;align-items:center;gap:8px}
+.card .sub{font-size:12px;color:var(--text-secondary);margin:2px 0 10px}
+.c12{grid-column:span 12}.c8{grid-column:span 8}.c7{grid-column:span 7}.c6{grid-column:span 6}.c5{grid-column:span 5}.c4{grid-column:span 4}
+@media (max-width:1050px){.c8,.c7,.c6,.c5,.c4{grid-column:span 12}}
+.ch{position:relative;height:290px}.ch.t{height:350px}.ch.s{height:230px}
+.ins{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.ins li{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start;border:1px solid var(--line);border-radius:11px;padding:10px 12px;background:var(--surface-2)}
+.ins .ic{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font-size:17px}
+.ins .crit .ic{background:var(--critbg)}.ins .warn .ic{background:var(--warnbg)}.ins .good .ic{background:var(--goodbg)}
+.ins b{display:block;font-size:13.5px}.ins span{font-size:13px;color:var(--text-secondary)}
+.gauge{display:grid;grid-template-columns:1fr;place-items:center;gap:4px}
+.gauge .gv{font-size:34px;font-weight:800;margin-top:-62px}.gauge .gl{font-size:12px;color:var(--text-secondary)}
+.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;width:100%}
+.mini div{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center}
+.mini b{display:block;font-size:20px}.mini span{font-size:11px;color:var(--text-secondary)}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.3px;font-weight:700}
+td.n,th.n{text-align:right}
+tr:hover td{background:var(--surface-2)}
+.bx{display:inline-block;height:8px;border-radius:4px;background:var(--s-corr);vertical-align:middle;margin-right:6px}
+.tw{overflow:auto}
+.lg{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--text-secondary);margin:0 0 6px}
+.lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.empty{padding:30px;text-align:center;color:var(--text-secondary)}
+.note{font-size:12px;color:var(--text-secondary);margin-top:16px}
+.wrap{white-space:normal;min-width:240px}
+</style>
+</head>
+<body>
+<header>
+  <div class="hd">
+    <img src="../logo-bechtel.jpg" alt="Bechtel">
+    <div class="t"><h1>Dashboard de mantenimiento</h1><p>Yanacocha WTP · Equipos BEO · OT de la app de los mecánicos</p></div>
+    <span class="live" id="live"><span class="dot" id="dot"></span><span id="liveT">Conectando…</span></span>
+    <img src="../logo-pems.jpg" alt="PEMS">
+  </div>
+  <div class="bar">
+    <div class="seg" id="per"><button data-p="7">7 días</button><button data-p="30" aria-pressed="true">30 días</button><button data-p="90">90 días</button><button data-p="all">Todo</button></div>
+    <label>Frente</label><select id="fFr"><option value="">Todos</option></select>
+    <label>Turno</label><select id="fTu"><option value="">Día y noche</option><option value="D">Día</option><option value="N">Noche</option></select>
+    <label>Equipo</label><select id="fEq"><option value="">Todos</option></select>
+    <div class="seg" id="src" style="margin-left:auto"><button data-s="app" aria-pressed="true">Solo app</button><button data-s="all">App + histórico</button></div>
+  </div>
+</header>
+<main>
+  <section class="kpis" id="kpis"></section>
+  <div class="grid">
+    <section class="card c8"><h2>Lo que hay que decidir</h2><p class="sub">Conclusiones automáticas del periodo y filtros elegidos</p><ul class="ins" id="ins"></ul></section>
+    <section class="card c4"><h2>Disponibilidad mecánica</h2><p class="sub" id="dmSub">Flota del filtro · meta 85%</p>
+      <div class="gauge"><div style="position:relative;width:100%;max-width:280px;height:150px"><canvas id="gDM"></canvas></div><div class="gv" id="dmV">—</div><div class="gl" id="dmL"></div>
+        <div class="mini"><div><b id="mMTBF">—</b><span>MTBF (h)</span></div><div><b id="mMTTR">—</b><span>MTTR (h)</span></div><div><b id="mFal">—</b><span>Fallas</span></div></div></div></section>
+
+    <section class="card c8"><h2>OT por semana</h2><p class="sub">Tipo de mantenimiento · ¿hacemos más preventivo que correctivo?</p><div class="lg" id="lgT"></div><div class="ch"><canvas id="cT"></canvas></div></section>
+    <section class="card c4"><h2>Mezcla de mantenimiento</h2><p class="sub">% de OT por tipo en el periodo</p><div class="ch"><canvas id="cMix"></canvas></div></section>
+
+    <section class="card c5"><h2>¿Qué falla más?</h2><p class="sub">Correctivos por sistema · modo de falla en el detalle</p><div class="ch t"><canvas id="cP"></canvas></div></section>
+    <section class="card c7"><h2>Equipos críticos (bad actors)</h2><p class="sub">Más correctivos y horas de parada: candidatos a revisión con el proveedor</p><div class="tw"><table id="tBad"></table></div></section>
+
+    <section class="card c6"><h2>Correctivos por tipo de equipo</h2><p class="sub">Cantidad y correctivos por equipo</p><div class="ch t"><canvas id="cE"></canvas></div></section>
+    <section class="card c6"><h2>Productividad del personal</h2><p class="sub">Horas en OT vs. tiempo no productivo (tareo de la app)</p><div class="ch t"><canvas id="cTar"></canvas></div></section>
+
+    <section class="card c6"><h2>Carga por frente y turno</h2><p class="sub">OT por tipo de mantenimiento</p><div class="ch s"><canvas id="cF"></canvas></div></section>
+    <section class="card c6"><h2>Horas hombre por técnico</h2><p class="sub">Top 10 del periodo (horas en OT)</p><div class="ch s"><canvas id="cHH"></canvas></div></section>
+
+    <section class="card c12"><h2>Backlog abierto</h2><p class="sub">Trabajos pendientes reportados en las OT que todavía no tienen una OT que los cierre</p><div class="tw"><table id="tBl"></table></div></section>
+    <section class="card c12"><h2>Últimas OT registradas</h2><p class="sub">Lo más reciente que llegó desde la app</p><div class="tw"><table id="tUlt"></table></div></section>
+  </div>
+  <p class="note" id="note"></p>
+</main>
+<script>
+const CFG=window.CFG||{};
+const TIPOS=['PREVENTIVO','ENGRASE','INSPECCION','ADBLUE','CORRECTIVO'],TN={PREVENTIVO:'Preventivo',ENGRASE:'Engrase',INSPECCION:'Inspección',ADBLUE:'AdBlue',CORRECTIVO:'Correctivo'};
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const COL=()=>({PREVENTIVO:css('--s-prev'),ENGRASE:css('--s-eng'),INSPECCION:css('--s-ins'),ADBLUE:css('--s-adb'),CORRECTIVO:css('--s-corr')});
+const SA=s=>String(s??'').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+const NI={ELECTRICO:'ELÉCTRICO',HIDRAULICO:'HIDRÁULICO',NEUMATICOS:'NEUMÁTICOS',NEUMATICO:'NEUMÁTICO',BATERIA:'BATERÍA',ILUMINACION:'ILUMINACIÓN',ELECTROGENO:'ELECTRÓGENO',TELESCOPICA:'TELESCÓPICA',CAMION:'CAMIÓN',MECANICO:'MECÁNICO',INSPECCION:'INSPECCIÓN',GRUA:'GRÚA',DIRECCION:'DIRECCIÓN',TRANSMISION:'TRANSMISIÓN',ELECTRICA:'ELÉCTRICA',FABRICA:'FÁBRICA',UTIL:'ÚTIL',OPERACION:'OPERACIÓN',OBSTRUCCION:'OBSTRUCCIÓN',CONTAMINACION:'CONTAMINACIÓN',CORROSION:'CORROSIÓN',VIBRACION:'VIBRACIÓN'};
+const tc=s=>String(s||'').replace(/\b[A-Z]+\b/g,w=>NI[w]||w).toLowerCase().replace(/(^|[\s/(])\S/g,c=>c.toUpperCase());
+const fd=f=>f?f.slice(8,10)+'/'+f.slice(5,7)+'/'+f.slice(2,4):'';
+const pct=(a,b)=>b?Math.round(a/b*100):0;const r1=x=>Math.round(x*10)/10;const fmt=n=>Math.round(n).toLocaleString('es-PE');
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let APP=[],HIS=null,IND=[],TUR=[],charts={},per='30',src='app',lastLoad=null,ok=false;
+
+// ------------- datos de la app (BASE_OT vía flujo APP OT) -------------
+const serial=v=>{if(typeof v==='number'&&v>40000){return new Date(Date.UTC(1899,11,30)+v*864e5).toISOString().slice(0,10)}const s=String(v||'');let m=s.match(/(\d{4})-(\d{2})-(\d{2})/);if(m)return m[0];m=s.match(/(\d{2})\/(\d{2})\/(\d{4})/);return m?m[3]+'-'+m[2]+'-'+m[1]:''};
+const num=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:0};
+function tabla(t){if(!t||!t.h)return[];const H=t.h.map(SA);return t.r.map(r=>{const o={};H.forEach((h,i)=>o[h]=r[i]);return o})}
+function tipoDe(o){const t=SA(o['TIPO MANTTO']),tr=SA(o['TRABAJO REALIZADO']);if(/ADBLUE/.test(tr))return 'ADBLUE';if(/CORRECT|DANO/.test(t))return 'CORRECTIVO';if(/PREVENT/.test(t))return 'PREVENTIVO';if(/ENGRASE/.test(t))return 'ENGRASE';if(/INSPEC/.test(t))return 'INSPECCION';if(/RELLENO|LAVADO|PREDICT/.test(t))return 'INSPECCION';return 'CORRECTIVO'}
+async function cargarApp(){const url=CFG.backend&&CFG.backend.url;if(!url)throw new Error('sin URL');
+  const c=new AbortController(),to=setTimeout(()=>c.abort(),60000);
+  const r=await fetch(url,{method:'POST',body:JSON.stringify({accion:'datos'}),signal:c.signal});clearTimeout(to);const j=await r.json();
+  if(!j||!j.ok||!j.ot)throw new Error('el flujo aún no devuelve datos');
+  APP=tabla(j.ot).map(o=>{const t=tipoDe(o),f=serial(o['FECHA INICIO']);return{f,o:'A',id:o['ID'],b:SA(o['N° BIEN']).replace(/\s/g,''),e:SA(o['EQUIPO'])||'OTRO',t,fr:SA(o['FRENTE'])||'S/D',tu:SA(o['TURNO']).startsWith('NOCHE')?'N':'D',
+    s:SA(o['SISTEMA']),mo:SA(o['MODO FALLA']),cr:SA(o['CAUSA RAIZ']),fa:SA(o['FALLA']),tr:SA(o['TRABAJO REALIZADO']),h:num(o['DURACION (H)']),hh:num(o['HORAS HOMBRE'])||num(o['DURACION (H)'])*(num(o['N° TRABAJADORES'])||1),
+    hp:SA(o['AFECTA OPERACION'])==='SI'?num(o['HORAS PARADA']):0,cl:SA(o['CLASIF KPI']),bl:SA(o['GENERA BACKLOG'])==='SI',bd:o['DESCRIPCION BACKLOG']||'',pr:SA(o['PRIORIDAD']),ob:String(o['ORIGEN BACKLOG']||''),
+    st:/INOP/.test(SA(o['ESTADO EQUIPO']))?'INOPERATIVO':'OPERATIVO',trab:String(o['TRABAJADORES']||''),hi:String(o['HORA INICIO']||'')}}).filter(x=>x.f);
+  IND=tabla(j.ind).map(o=>({f:serial(o['FECHA']),w:SA(o['TRABAJADOR']),t:SA(o['TIPO']),h:num(o['HORAS'])}));
+  TUR=tabla(j.tur).map(o=>({f:serial(o['FECHA']),w:SA(o['TRABAJADOR']),h:num(o['HORAS TURNO'])}));
+  ok=true;lastLoad=new Date()}
+async function cargarHis(){if(HIS)return;const j=await (await fetch('historico.json',{cache:'no-cache'})).json(),C=j.cols,D=j.dic;HIS=[];
+  for(let i=0;i<j.n;i++){const f=C.f[i];if(f<'2025-10-01')continue;HIS.push({f,o:'H',b:D.b[C.b[i]],e:D.e[C.e[i]],t:D.t[C.t[i]],fr:D.fr[C.fr[i]],tu:D.tu[C.tu[i]],s:D.s[C.s[i]],mo:'',fa:D.fa[C.fa[i]],tr:D.k[C.k[i]],h:C.h[i]||0,hh:(C.h[i]||0)*(C.p[i]||1),hp:0,cl:'',bl:D.st[C.st[i]]==='CON BACKLOG',st:D.st[C.st[i]]==='INOPERATIVO'?'INOPERATIVO':'OPERATIVO',trab:''})}}
+
+// ------------- filtros -------------
+const today=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const addD=(f,n)=>{const d=new Date(f+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const base=()=>src==='all'&&HIS?HIS.concat(APP):APP;
+function rango(R){const hoy=today();if(per==='all'){const a=R.length?R.reduce((m,r)=>r.f<m?r.f:m,hoy):hoy;return[a,hoy,null]}const n=+per,a=addD(hoy,-(n-1));return[a,hoy,[addD(a,-n),addD(a,-1)]]}
+function sel(R,a,b){const fr=$('fFr').value,tu=$('fTu').value,eq=$('fEq').value;return R.filter(r=>r.f>=a&&r.f<=b&&(!fr||r.fr===fr)&&(!tu||r.tu===tu)&&(!eq||r.e===eq))}
+const $=id=>document.getElementById(id);
+function opciones(){const R=base(),cnt=k=>{const c={};R.forEach(r=>{if(r[k])c[r[k]]=(c[r[k]]||0)+1});return Object.keys(c).sort((a,b)=>c[b]-c[a])};
+  const keep=(id,list,lab)=>{const v=$(id).value;$(id).innerHTML=$(id).options[0].outerHTML+list.map(x=>'<option value="'+esc(x)+'">'+esc(lab(x))+'</option>').join('');$(id).value=list.includes(v)?v:''};
+  keep('fFr',cnt('fr').filter(x=>x!=='S/D'),tc);keep('fEq',cnt('e'),tc)}
+document.querySelectorAll('#per button').forEach(b=>b.onclick=()=>{per=b.dataset.p;document.querySelectorAll('#per button').forEach(x=>x.setAttribute('aria-pressed',x===b));pintar()});
+document.querySelectorAll('#src button').forEach(b=>b.onclick=async()=>{src=b.dataset.s;document.querySelectorAll('#src button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(src==='all'){await cargarHis()}opciones();pintar()});
+['fFr','fTu','fEq'].forEach(id=>$(id).onchange=pintar);
+
+// ------------- gráficos -------------
+Chart.defaults.font.family='Inter,"Segoe UI",Roboto,Arial,sans-serif';Chart.defaults.font.size=12;
+const tip=()=>({backgroundColor:css('--surface-1'),titleColor:css('--text-primary'),bodyColor:css('--text-primary'),borderColor:css('--line'),borderWidth:1,padding:10,boxPadding:4,usePointStyle:true});
+function opt(extra){Chart.defaults.color=css('--text-secondary');const g=css('--grid');
+  return Object.assign({responsive:true,maintainAspectRatio:false,animation:{duration:300},interaction:{mode:'index',intersect:false},plugins:{legend:{display:false},tooltip:tip()},
+    scales:{x:{grid:{display:false},border:{color:g}},y:{grid:{color:g},border:{display:false},beginAtZero:true,ticks:{precision:0}}}},extra||{})}
+const mk=(id,cfg)=>{if(charts[id])charts[id].destroy();const el=$(id);if(!el)return;charts[id]=new Chart(el,cfg)};
+const hbar=(id,labels,data,color,lab,extraTip)=>mk(id,{type:'bar',data:{labels,datasets:[{label:lab,data,backgroundColor:color,borderRadius:5,borderSkipped:'start',maxBarThickness:20}]},
+  options:opt({indexAxis:'y',interaction:{mode:'nearest',axis:'y',intersect:false},scales:{x:{beginAtZero:true,grid:{color:css('--grid')},border:{display:false},ticks:{precision:0}},y:{grid:{display:false}}},plugins:{legend:{display:false},tooltip:Object.assign(tip(),{callbacks:extraTip||{}})}})});
+function semana(f){const d=new Date(f+'T12:00:00Z'),w=(d.getUTCDay()+6)%7;d.setUTCDate(d.getUTCDate()-w);return d.toISOString().slice(0,10)}
+function spark(id,vals,color){mk(id,{type:'line',data:{labels:vals.map((_,i)=>i),datasets:[{data:vals,borderColor:color,backgroundColor:color+'22',fill:true,borderWidth:2,pointRadius:0,tension:.35}]},options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:false},tooltip:{enabled:false}},scales:{x:{display:false},y:{display:false,beginAtZero:true}}}})}
+
+// ------------- pintar -------------
+function pintar(){const R=base(),[a,b,pr]=rango(R),X=sel(R,a,b),P=pr?sel(R,pr[0],pr[1]):null,C=COL(),XA=X.filter(r=>r.o==='A');
+  const dias=Math.max(1,Math.round((new Date(b)-new Date(a))/864e5)+1);
+  const corr=X.filter(r=>r.t==='CORRECTIVO'),prog=X.length-corr.length,hh=X.reduce((s,r)=>s+(r.hh||0),0);
+  // flota para DM: equipos del MASTER del filtro de equipo
+  const M=(CFG.equipos||[]),eqF=$('fEq').value,flota=eqF?M.filter(m=>SA(m[0])===eqF).length:M.length,hd=+CFG.horasDia||10;
+  const hp=XA.reduce((s,r)=>s+r.hp,0),fal=XA.filter(r=>r.cl==='FALLA'),hpF=fal.reduce((s,r)=>s+r.hp,0),hprog=Math.max(1,flota*hd*dias);
+  const DM=1-hp/hprog,MTTR=fal.length?hpF/fal.length:0,MTBF=fal.length?(hprog-hp)/fal.length:0;
+  const usados=new Set(R.map(r=>r.ob).filter(Boolean)),blAb=R.filter(r=>r.o==='A'&&r.bl&&!usados.has(String(r.id)));
+  // tendencia de 8 semanas para los sparklines
+  const W=[];for(let k=7;k>=0;k--)W.push(semana(addD(today(),-7*k)));const ws=f=>X.concat(R.filter(r=>r.f<a)).filter(r=>semana(r.f)===f);
+  const S=W.map(w=>{const z=R.filter(r=>semana(r.f)===w&&(!$('fFr').value||r.fr===$('fFr').value)&&(!$('fTu').value||r.tu===$('fTu').value)&&(!eqF||r.e===eqF));const c=z.filter(r=>r.t==='CORRECTIVO').length;return{n:z.length,p:z.length?pct(z.length-c,z.length):0,c,hh:z.reduce((s,r)=>s+(r.hh||0),0),bl:z.filter(r=>r.bl).length,in:z.filter(r=>r.st==='INOPERATIVO').length}});
+  const dl=(v,p,goodUp)=>{if(P==null||!P.length)return '';const d=p?Math.round((v-p)/p*100):0;if(!p)return '';const g=(d>0)===goodUp;return '<span class="'+(d===0?'':g?'up':'dn')+'">'+(d>0?'▲':d<0?'▼':'=')+' '+Math.abs(d)+'%</span> vs. periodo anterior'};
+  const pc=P?P.filter(r=>r.t==='CORRECTIVO').length:0,pp=P&&P.length?pct(P.length-pc,P.length):null,pP=pct(prog,X.length);
+  const K=[
+    ['OT ejecutadas',fmt(X.length),'',dl(X.length,P&&P.length,true),'n','--s-prev'],
+    ['% programado',pP+'<small>%</small>',pP>=60?['good','Meta 60%']:['warn','Meta 60%'],pp!=null?(pP>=pp?'<span class="up">▲ ':'<span class="dn">▼ ')+Math.abs(pP-pp)+' pts</span> vs. anterior':'','p','--s-eng'],
+    ['Correctivos',fmt(corr.length),'',dl(corr.length,pc,false),'c','--s-corr'],
+    ['Horas hombre',fmt(hh),'',r1(hh/dias)+' HH por día','hh','--s-prev'],
+    ['Disponibilidad',XA.length?(Math.round(DM*1000)/10)+'<small>%</small>':'—',XA.length?(DM>=(+CFG.metaDM||.85)?['good','Meta '+Math.round((+CFG.metaDM||.85)*100)+'%']:['crit','Meta '+Math.round((+CFG.metaDM||.85)*100)+'%']):['app','App'],fmt(hp)+' h de parada en operación',null,''],
+    ['MTTR',XA.length?r1(MTTR)+'<small>h</small>':'—',['app','App'],fal.length+' fallas · '+r1(hpF)+' h',null,''],
+    ['Backlog abierto',fmt(blAb.length),blAb.length?['warn','Pendiente']:['good','Al día'],X.filter(r=>r.bl).length+' generados en el periodo','bl','--s-ins'],
+    ['Cerraron inoperativos',fmt(X.filter(r=>r.st==='INOPERATIVO').length),'','Equipo quedó parado','in','--s-corr']];
+  $('kpis').innerHTML=K.map((k,i)=>'<div class="kpi"><div class="l"><span>'+k[0]+'</span>'+(k[2]?'<span class="pill '+k[2][0]+'">'+k[2][1]+'</span>':'')+'</div><div class="v">'+k[1]+'</div><div class="d">'+k[3]+'</div>'+(k[4]?'<canvas id="sp'+i+'"></canvas>':'')+'</div>').join('');
+  K.forEach((k,i)=>{if(k[4])spark('sp'+i,S.map(s=>s[k[4]]),css(k[5]))});
+
+  // gauge DM
+  const dmv=XA.length?Math.max(0,Math.min(1,DM)):0,meta=+CFG.metaDM||.85,gc=!XA.length?css('--line'):dmv>=meta?css('--good'):dmv>=meta-.1?css('--warn'):css('--crit');
+  mk('gDM',{type:'doughnut',data:{datasets:[{data:[dmv,1-dmv],backgroundColor:[gc,css('--grid')],borderWidth:0,circumference:180,rotation:270,cutout:'78%'}]},options:{responsive:true,maintainAspectRatio:false,animation:{duration:500},plugins:{legend:{display:false},tooltip:{enabled:false}}}});
+  $('dmV').textContent=XA.length?(Math.round(dmv*1000)/10)+'%':'—';$('dmV').style.color=gc;
+  $('dmL').textContent=XA.length?(dmv>=meta?'Sobre la meta':'Debajo de la meta de '+Math.round(meta*100)+'%'):'Se calcula con las OT de la app';
+  $('dmSub').textContent=(eqF?tc(eqF):'Toda la flota')+' · '+flota+' equipos · '+hd+' h/día · meta '+Math.round(meta*100)+'%';
+  $('mMTBF').textContent=fal.length?fmt(MTBF):'—';$('mMTTR').textContent=fal.length?r1(MTTR):'—';$('mFal').textContent=fal.length;
+
+  // tendencia semanal
+  const wk=[...new Set(X.map(r=>semana(r.f)))].sort(),wi={};wk.forEach((w,i)=>wi[w]=i);
+  const ds=TIPOS.map(t=>({label:TN[t],data:wk.map(()=>0),backgroundColor:C[t],borderColor:css('--surface-1'),borderWidth:{top:2},borderRadius:4,borderSkipped:'bottom',stack:'s',maxBarThickness:34}));
+  X.forEach(r=>ds[TIPOS.indexOf(r.t)].data[wi[semana(r.f)]]++);
+  $('lgT').innerHTML=TIPOS.map(t=>'<span><i style="background:'+C[t]+'"></i>'+TN[t]+'</span>').join('');
+  mk('cT',{type:'bar',data:{labels:wk.map(w=>w.slice(8)+'/'+w.slice(5,7)),datasets:ds},options:opt({scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,beginAtZero:true,grid:{color:css('--grid')},border:{display:false},ticks:{precision:0}}},plugins:{legend:{display:false},tooltip:Object.assign(tip(),{callbacks:{title:i=>'Semana del '+fd(wk[i[0].dataIndex]),footer:i=>'Total: '+i.reduce((s,x)=>s+x.raw,0)+' OT'}})}})});
+  // mezcla
+  const mix=TIPOS.map(t=>X.filter(r=>r.t===t).length);
+  mk('cMix',{type:'doughnut',data:{labels:TIPOS.map(t=>TN[t]),datasets:[{data:mix,backgroundColor:TIPOS.map(t=>C[t]),borderColor:css('--surface-1'),borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{position:'bottom',labels:{boxWidth:10,boxHeight:10,useBorderRadius:true,borderRadius:3}},tooltip:Object.assign(tip(),{callbacks:{label:i=>' '+i.label+': '+i.raw+' OT ('+pct(i.raw,X.length)+'%)'}})}}});
+
+  // fallas por sistema
+  const sk={},smo={};corr.forEach(r=>{const s=r.s||(r.o==='H'?r.tr:'')||'SIN DATO';sk[s]=(sk[s]||0)+1;if(r.mo){(smo[s]=smo[s]||{})[r.mo]=(smo[s][r.mo]||0)+1}});
+  const ks=Object.keys(sk).filter(k=>k!=='SIN DATO'&&k!=='OTROS').sort((x,y)=>sk[y]-sk[x]).slice(0,10);
+  hbar('cP',ks.map(tc),ks.map(k=>sk[k]),C.CORRECTIVO,'Correctivos',{label:i=>' '+i.raw+' correctivos ('+pct(i.raw,corr.length)+'%)',afterLabel:i=>{const m=smo[ks[i.dataIndex]];if(!m)return '';const t=Object.keys(m).sort((p,q)=>m[q]-m[p])[0];return ' Modo más repetido: '+tc(t)+' ('+m[t]+')'}});
+
+  // bad actors
+  const eb={};corr.forEach(r=>{if(!r.b)return;const x=eb[r.b]||(eb[r.b]={b:r.b,e:r.e,n:0,hp:0,hh:0,u:'',s:{}});x.n++;x.hp+=r.hp;x.hh+=r.hh||0;if(r.f>x.u)x.u=r.f;const s=r.s||r.tr;if(s)x.s[s]=(x.s[s]||0)+1});
+  const bad=Object.values(eb).sort((x,y)=>y.n-x.n||y.hp-x.hp).slice(0,10),mx=bad.length?bad[0].n:1;
+  $('tBad').innerHTML=bad.length?'<thead><tr><th>N° bien</th><th>Equipo</th><th class="n">Correctivos</th><th class="n">H. parada</th><th class="n">HH</th><th>Falla más repetida</th><th>Última</th></tr></thead><tbody>'+bad.map(x=>{const s=Object.keys(x.s).sort((p,q)=>x.s[q]-x.s[p])[0];return '<tr><td><b>'+esc(x.b)+'</b></td><td>'+esc(tc(x.e))+'</td><td class="n"><span class="bx" style="width:'+Math.round(x.n/mx*60)+'px"></span>'+x.n+'</td><td class="n">'+r1(x.hp)+'</td><td class="n">'+r1(x.hh)+'</td><td>'+esc(tc(s||'—'))+'</td><td>'+fd(x.u)+'</td></tr>'}).join('')+'</tbody>':'<tbody><tr><td class="empty">Sin correctivos en el periodo</td></tr></tbody>';
+
+  // por tipo de equipo
+  const et={},en={};corr.forEach(r=>{et[r.e]=(et[r.e]||0)+1;if(r.b)(en[r.e]=en[r.e]||new Set()).add(r.b)});const es=Object.keys(et).sort((x,y)=>et[y]-et[x]).slice(0,10);
+  hbar('cE',es.map(tc),es.map(e=>et[e]),C.CORRECTIVO,'Correctivos',{afterLabel:i=>{const n=(en[es[i.dataIndex]]||new Set()).size;return n?' '+n+' equipos · '+r1(i.raw/n)+' por equipo':''}});
+
+  // productividad (tareo)
+  const I2=IND.filter(r=>r.f>=a&&r.f<=b),T2=TUR.filter(r=>r.f>=a&&r.f<=b),hOT=XA.reduce((s,r)=>s+(r.hh||0),0),np={};I2.forEach(r=>np[r.t]=(np[r.t]||0)+r.h);
+  const ref=(+CFG.refrigerio||1)*T2.length,turH=T2.reduce((s,r)=>s+r.h,0),npT=Object.values(np).reduce((s,v)=>s+v,0),sin=Math.max(0,turH-hOT-npT-ref);
+  const lab=['Trabajo en OT',...Object.keys(np).map(tc),'Refrigerio','Sin registrar'],val=[hOT,...Object.values(np),ref,sin];
+  hbar('cTar',lab,val.map(r1),css('--s-prev'),'Horas',{label:i=>' '+i.raw+' h'+(turH?' ('+pct(i.raw,turH)+'% del turno)':'')});
+  if(charts.cTar){charts.cTar.data.datasets[0].backgroundColor=lab.map((l,i)=>i===0?css('--s-eng'):l==='Sin registrar'?css('--s-corr'):l==='Refrigerio'?css('--line'):css('--s-ins'));charts.cTar.update()}
+
+  // frente y turno
+  const grupos=[...new Set(X.map(r=>r.fr))].filter(x=>x!=='S/D').sort().map(f=>['fr',f,tc(f)]).concat([['tu','D','Turno día'],['tu','N','Turno noche']]);
+  mk('cF',{type:'bar',data:{labels:grupos.map(g=>g[2]),datasets:TIPOS.map(t=>({label:TN[t],data:grupos.map(g=>X.filter(r=>r[g[0]]===g[1]&&r.t===t).length),backgroundColor:C[t],borderColor:css('--surface-1'),borderWidth:{right:2},borderRadius:3,borderSkipped:false,stack:'s',maxBarThickness:22}))},
+    options:opt({indexAxis:'y',scales:{x:{stacked:true,beginAtZero:true,grid:{color:css('--grid')},border:{display:false},ticks:{precision:0}},y:{stacked:true,grid:{display:false}}},plugins:{legend:{display:true,position:'bottom',labels:{boxWidth:10,boxHeight:10,useBorderRadius:true,borderRadius:3}},tooltip:Object.assign(tip(),{callbacks:{footer:i=>'Total: '+i.reduce((s,x)=>s+x.raw,0)+' OT'}})}})});
+
+  // HH por técnico
+  const ht={};XA.forEach(r=>{r.trab.split(/,\s*/).map(x=>x.split(' – ')[0].trim()).filter(Boolean).forEach(n=>ht[n]=(ht[n]||0)+(r.h||0))});const hs=Object.keys(ht).sort((x,y)=>ht[y]-ht[x]).slice(0,10);
+  hbar('cHH',hs.map(tc),hs.map(n=>r1(ht[n])),css('--s-prev'),'Horas en OT',{label:i=>' '+i.raw+' h en OT'});
+
+  // backlog
+  const bl=blAb.filter(r=>(!$('fFr').value||r.fr===$('fFr').value)&&(!eqF||r.e===eqF)).sort((x,y)=>(x.pr==='ALTA'?0:x.pr==='MEDIA'?1:2)-(y.pr==='ALTA'?0:y.pr==='MEDIA'?1:2)||(x.f<y.f?-1:1));
+  const dd=f=>Math.round((new Date(today())-new Date(f))/864e5);
+  $('tBl').innerHTML=bl.length?'<thead><tr><th>Prioridad</th><th>Desde</th><th class="n">Días</th><th>N° bien</th><th>Equipo</th><th>Pendiente</th></tr></thead><tbody>'+bl.slice(0,12).map(r=>'<tr><td><span class="pill '+(r.pr==='ALTA'?'crit':r.pr==='BAJA'?'good':'warn')+'">'+esc(tc(r.pr||'MEDIA'))+'</span></td><td>'+fd(r.f)+'</td><td class="n">'+dd(r.f)+'</td><td><b>'+esc(r.b)+'</b></td><td>'+esc(tc(r.e))+'</td><td class="wrap">'+esc(r.bd)+'</td></tr>').join('')+''+(bl.length>12?'<tr><td colspan="6" style="color:var(--text-secondary)">+ '+(bl.length-12)+' pendientes más (ver BASE_OT)</td></tr>':'')+'</tbody>':'<tbody><tr><td class="empty">Sin backlog abierto 👍</td></tr></tbody>';
+
+  // últimas OT
+  const ult=APP.slice().sort((x,y)=>(x.f+x.hi<y.f+y.hi?1:-1)).slice(0,12);
+  $('tUlt').innerHTML=ult.length?'<thead><tr><th>Fecha</th><th>Hora</th><th>N° bien</th><th>Equipo</th><th>Tipo</th><th>Trabajo realizado</th><th class="n">Horas</th><th>Estado</th></tr></thead><tbody>'+ult.map(r=>'<tr><td>'+fd(r.f)+'</td><td>'+esc(r.hi)+'</td><td><b>'+esc(r.b)+'</b></td><td>'+esc(tc(r.e))+'</td><td><span class="pill '+(r.t==='CORRECTIVO'?'crit':'good')+'">'+TN[r.t]+'</span></td><td class="wrap">'+esc(r.tr)+'</td><td class="n">'+r1(r.h)+'</td><td>'+(r.st==='INOPERATIVO'?'<span class="pill crit">Inoperativo</span>':'<span class="pill good">Operativo</span>')+'</td></tr>').join('')+'</tbody>':'<tbody><tr><td class="empty">Todavía no llegan OT desde la app</td></tr></tbody>';
+
+  // decisiones
+  const I=[];
+  if(bad[0])I.push(['crit','🛠','Equipo crítico: '+bad[0].b+' ('+tc(bad[0].e)+')',bad[0].n+' correctivos'+(bad[0].hp?' y '+r1(bad[0].hp)+' h de parada':'')+' en el periodo. Evaluar con el proveedor cambio de equipo o mantenimiento mayor.']);
+  if(ks.length){const t3=ks.slice(0,3);I.push(['warn','⚙️','Sistemas que más fallan',t3.map(k=>tc(k)+' ('+sk[k]+')').join(', ')+': '+pct(t3.reduce((s,k)=>s+sk[k],0),corr.length)+'% de los correctivos. Enfocar inspecciones y stock de repuestos ahí.'])}
+  if(X.length)I.push([pP>=60?'good':'warn','📅','Mantenimiento programado: '+pP+'%',pP>=60?'Buen nivel: mantener el cumplimiento del programa de PM y engrases.':'Más correctivo que lo deseable: revisar cumplimiento del programa de PM y engrases.']);
+  if(XA.length&&DM<meta)I.push(['crit','📉','Disponibilidad '+(Math.round(DM*1000)/10)+'% (meta '+Math.round(meta*100)+'%)',r1(hp)+' h de parada en horas de operación. Atacar primero los equipos críticos y los tiempos de espera de repuesto.']);
+  if(blAb.length)I.push(['warn','📋',blAb.length+' backlog abiertos',bl.filter(r=>r.pr==='ALTA').length+' de prioridad alta. Programarlos en la semana con su repuesto confirmado.']);
+  if(turH&&sin/turH>.1)I.push(['warn','⏱',pct(sin,turH)+'% del turno sin registrar','Recordar a los técnicos registrar todo su tiempo (OT o no productivo) y cerrar su turno en la app.']);
+  if(!I.length)I.push(['good','✅','Sin alertas','No hay datos suficientes en el periodo o todo está en orden.']);
+  $('ins').innerHTML=I.slice(0,5).map(x=>'<li class="'+x[0]+'"><div class="ic">'+x[1]+'</div><div><b>'+esc(x[2])+'</b><span>'+esc(x[3])+'</span></div></li>').join('');
+
+  $('note').textContent='Periodo: '+fd(a)+' al '+fd(b)+' · '+X.length+' OT'+(src==='all'?' (incluye histórico del Forms)':'')+'. Disponibilidad, MTTR y MTBF usan solo las OT de la app (paradas en horas de operación) sobre la flota del MASTER × '+hd+' h/día. Se actualiza solo cada 5 minutos.';
+}
+function estado(t,on){$('liveT').textContent=t;$('dot').className='dot'+(on?' on':'')}
+async function refrescar(){try{await cargarApp();estado('En vivo · '+APP.length+' OT · '+new Date().toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'}),true)}catch(e){estado(ok?'Sin conexión · datos de las '+lastLoad.toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'}):'App sin conexión: '+e.message,false);if(!ok&&!HIS){src='all';document.querySelectorAll('#src button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.s==='all'));await cargarHis()}}
+  opciones();pintar()}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',pintar);
+refrescar();setInterval(()=>{if(!document.hidden)refrescar()},300000);
+</script>
+</body>
+</html>
