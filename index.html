@@ -509,7 +509,7 @@ function check(){
 }
 $('gen').onclick=async()=>{
   if(busy||!check())return;
-  {const pe=turnosPend((TR||[]).filter(Boolean).map(NM));if(pe.length){const x=pe[0];msg('⛔ '+x.nom+' tiene el turno del '+fmtF(x.fecha)+' sin cerrar. Ciérralo primero (botón 🕔 Cerrar mi turno).',true);tuUpd();return}}
+  {const pe=turnosPend((TR||[]).filter(Boolean).map(NM));if(pe.length&&CFG.bloquearTurno){const x=pe[0];msg('⛔ '+x.nom+' tiene el turno del '+fmtF(x.fecha)+' sin cerrar. Ciérralo primero (botón 🕔 Cerrar mi turno).',true);tuUpd();return}}
   if(!window.jspdf){msg('No cargó el generador de PDF. Revisa tu conexión y recarga la página.',true);return}
   busy=true;upd();$('pbar').style.display='block';const bar=$('pbar').firstElementChild;
   const name=fname();
@@ -626,13 +626,13 @@ const uniq=L=>{const m=new Map();L.forEach(r=>m.set(r.id||Math.random(),r));retu
 function actividades(nom){const L=[];otsTodas().forEach(r=>{if(!String(r.trabajadores||'').split(',').some(x=>NM(x)===nom)||!r.hora_inicio||!r.hora_final)return;const a=mins(r.fecha_inicio,r.hora_inicio);let b=mins(r.fecha_termino||r.fecha_inicio,r.hora_final);if(b<=a)b+=1440;L.push({a,b,c:'ot',t:'OT · '+(r.trabajo||'')+' '+(r.bien||'')})});
   uniq(J('ot_ind_srv').concat(J('ot_ind'))).forEach(r=>{if(r.trabajador!==nom||!r.hora_inicio)return;const a=mins(r.fecha,r.hora_inicio);let b=mins(r.fecha,r.hora_fin);if(b<=a)b+=1440;L.push({a,b,c:'np',t:r.tipo+(r.detalle?' · '+r.detalle:''),dt:r.detalle,tp:r.tipo})});return L}
 function cerrados(){return uniq(J('ot_tur_srv').concat(J('ot_turnos')))}
-function turnosPend(noms){const hoy=today(),out=[];noms.forEach(n=>{const fs=new Set();actividades(n).forEach(x=>{const d=new Date(x.a*6e4).toISOString().slice(0,10);if(d<hoy)fs.add(d)});[...fs].sort().forEach(f=>{if(!cerrados().some(c=>c.trabajador===n&&c.fecha===f))out.push({nom:n,fecha:f})})});return out}
-function tuUpd(){const yo=store.get('ot_yo')||'',pe=yo?turnosPend([yo]):[];$('tub').hidden=!pe.length;if(pe.length){$('tubT').textContent='⛔ Tienes '+(pe.length>1?pe.length+' turnos sin cerrar ('+pe.map(x=>fmtF(x.fecha)).join(', ')+')':'el turno del '+fmtF(pe[0].fecha)+' sin cerrar')+'. No puedes generar OT hasta cerrarlo.';$('tubB').onclick=()=>tAbrir(pe[0].nom,pe[0].fecha)}}
+function turnosPend(noms){const hoy=today(),out=[];noms.forEach(n=>{const fs=new Set();actividades(n).forEach(x=>{const d=new Date((x.a-390)*6e4).toISOString().slice(0,10);if(d<hoy)fs.add(d)});[...fs].sort().forEach(f=>{if(!cerrados().some(c=>c.trabajador===n&&c.fecha===f))out.push({nom:n,fecha:f})})});return out}
+function tuUpd(){const yo=store.get('ot_yo')||'',pe=yo?turnosPend([yo]):[];$('tub').hidden=!pe.length;if(pe.length){$('tubT').textContent='⛔ Tienes '+(pe.length>1?pe.length+' turnos sin cerrar ('+pe.map(x=>fmtF(x.fecha)).join(', ')+')':'el turno del '+fmtF(pe[0].fecha)+' sin cerrar')+(CFG.bloquearTurno?'. No puedes generar OT hasta cerrarlo.':'. Ciérralo para que tus horas cuadren.');$('tubB').onclick=()=>tAbrir(pe[0].nom,pe[0].fecha)}}
 $('tTr').innerHTML=$('iTr').innerHTML;$('yo').innerHTML+=$('iTr').innerHTML;$('yo').value=store.get('ot_yo')||'';$('yo').onchange=()=>{store.set('ot_yo',$('yo').value);if(!$('trab').value.trim()&&typeof trabRender==='function')trabRender(true);$('tTr').dataset.set='';tuUpd()};$('tHs').innerHTML=TURNOS().map(h=>'<option value="'+h+'">'+h+' h</option>').join('');
-function tAbrir(nom,fecha){const yo=store.get('ot_yo');if(nom)$('tTr').value=nom;else if(!$('tTr').dataset.set){const t=TR&&TR.find(Boolean);if(yo)$('tTr').value=yo;else if(t)$('tTr').value=NM(t)}$('tTr').dataset.set=1;if(fecha)$('tFe').value=fecha;else if(!$('tFe').value)$('tFe').value=today();if(!$('tHi').value)$('tHi').value=CFG.inicioTurno||'07:00';tPintar();$('tdlg').classList.add('on')}
-function tPintar(){const n=$('tTr').value,f=$('tFe').value,HS=+$('tHs').value;if(!n||!f||!$('tHi').value)return;const A=mins(f,$('tHi').value),B=A+HS*60,RF=(+CFG.refrigerio||0)*60;
+function tAbrir(nom,fecha){const yo=store.get('ot_yo');if(nom)$('tTr').value=nom;else if(!$('tTr').dataset.set){const t=TR&&TR.find(Boolean);if(yo)$('tTr').value=yo;else if(t)$('tTr').value=NM(t)}$('tTr').dataset.set=1;if(fecha)$('tFe').value=fecha;else if(!$('tFe').value)$('tFe').value=today();{const N=(store.get('ot_turno')||'DIA')==='NOCHE',T2=(CFG.turnosWTP||{})[N?'NOCHE':'DIA'];if(T2&&!$('tHi').dataset.man){$('tHi').value=T2.inicio;$('tHs').value=String(T2.horas)}else if(!$('tHi').value)$('tHi').value=CFG.inicioTurno||'07:00'}tPintar();$('tdlg').classList.add('on')}
+function tPintar(){const n=$('tTr').value,f=$('tFe').value,HS=+$('tHs').value;if(!n||!f||!$('tHi').value)return;const A=mins(f,$('tHi').value),B=A+HS*60,RF=(+CFG.refrigerio||0)*60,RH=$('tHi').value>='15:00'?(CFG.horaRefrigerioNoche||'00:00'):(CFG.horaRefrigerio||'12:00');
   let L=actividades(n).filter(x=>x.b>A&&x.a<B).map(x=>({...x,a:Math.max(x.a,A),b:Math.min(x.b,B)}));
-  if(RF){const r0=mins(f,CFG.horaRefrigerio||'12:00')+(mins(f,CFG.horaRefrigerio||'12:00')<A?1440:0);if(r0>=A&&r0+RF<=B)L.push({a:r0,b:r0+RF,c:'rf',t:'Refrigerio'})}
+  if(RF){const r0=mins(f,RH)+(mins(f,RH)<A?1440:0);if(r0>=A&&r0+RF<=B)L.push({a:r0,b:r0+RF,c:'rf',t:'Refrigerio'})}
   L.sort((x,y)=>x.a-y.a);const out=[];let cur=A,cruce=0,sin=0,largo=0;
   L.forEach(x=>{if(x.a>cur+4){out.push({a:cur,b:x.a,c:'gap'});sin+=x.a-cur}else if(x.a<cur-1){cruce++;x.c='x';x.t='⚠ SE CRUZA · '+x.t}if(x.c==='np'&&/SIN INTERV/.test(x.tp||'')&&x.b-x.a>60&&!x.dt)largo++;out.push(x);cur=Math.max(cur,x.b)});
   if(B>cur+4){out.push({a:cur,b:B,c:'gap'});sin+=B-cur}

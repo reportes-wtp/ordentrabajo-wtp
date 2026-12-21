@@ -21,10 +21,14 @@ window.CFG = {
   preuso: { off: true },               // en WTP no hay app de pre-uso conectada
 
   // --- Para los KPIs ---
-  horasTurno: 10,                      // horas de tareo por turno de cada trabajador (demo)
-  turnos: [10, 12],                    // horas de turno que puede elegir el mecánico al cerrar su turno
+  // Turnos de WTP: día 07:00–18:00 (11 h) y noche 18:00–06:00 (12 h)
+  turnosWTP: { DIA: { inicio: '07:00', horas: 11 }, NOCHE: { inicio: '18:00', horas: 12 } },
+  horasTurno: 11,
+  turnos: [11, 12],                    // horas de turno que puede elegir el mecánico al cerrar su turno
   inicioTurno: '07:00',                // hora de inicio por defecto del turno
-  horaRefrigerio: '12:00',             // hora en que empieza el refrigerio
+  horaRefrigerio: '12:00',             // refrigerio turno día
+  horaRefrigerioNoche: '00:00',        // refrigerio turno noche
+  bloquearTurno: false,                // false = solo avisa si un turno quedó sin cerrar; true = no deja generar OT
   refrigerio: 1,                       // horas de refrigerio por turno (se descuentan solas del tareo)
   metaJustificado: 0.95,               // meta: (OT + tiempo no productivo + refrigerio) / tareo
   tiposIndirectos: ['TRASLADO', 'CHARLA / ATS / PERMISOS', 'ESPERA DE REPUESTO', 'ESPERA DE EQUIPO', 'SIN INTERVENCIÓN (DISPONIBLE)', 'CAPACITACIÓN', 'ORDEN Y LIMPIEZA'],
