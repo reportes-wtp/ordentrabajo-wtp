@@ -185,7 +185,7 @@ function crearDashboard(workbook: ExcelScript.Workbook, rehacer: boolean) {
   // ---- KPIs ----
   const K: string[][] = [
     ['OT EJECUTADAS', '=SUM(Filtro)', '#,##0', 'En el periodo'],
-    ['% PROGRAMADO', '=IFERROR(SUM(Filtro*(tblOT[EVENTO]="PROGRAMADO"))/SUM(Filtro),0)', '0%', 'Meta: 60% o más'],
+    ['% PROGRAMADO', '=IFERROR(1-D9/B9,0)', '0%', 'OT que no son correctivas · meta 60%'],
     ['CORRECTIVOS', '=SUM(Filtro*(esCorr>0))', '#,##0', 'Incluye daños operacionales'],
     ['HORAS HOMBRE', '=SUM(Filtro*' + NUM('HORAS HOMBRE') + ')', '#,##0.0', 'Duración × trabajadores'],
     ['HORAS DE PARADA', '=SUM(Filtro*(tblOT[AFECTA OPERACION]="SI")*' + NUM('HORAS PARADA') + ')', '#,##0.0', 'Paradas en horas de operación'],
@@ -222,7 +222,7 @@ function crearDashboard(workbook: ExcelScript.Workbook, rehacer: boolean) {
   };
   // 1. OT por semana: programadas vs correctivos
   bloque(19, 'OT POR SEMANA', 'Programadas vs. correctivas en el periodo', ['SEMANA DEL', 'PROGRAMADAS', 'CORRECTIVAS', 'TOTAL'],
-    '=LET(d,DASHBOARD!$B$6,n,ROUNDUP((DASHBOARD!$C$6-d+1)/7,0),w,SEQUENCE(MIN(n,16),1,d,7),p,BYROW(w,LAMBDA(x,SUM(Filtro*(fIni>=x)*(fIni<x+7)*(tblOT[EVENTO]="PROGRAMADO")))),c,BYROW(w,LAMBDA(x,SUM(Filtro*(fIni>=x)*(fIni<x+7)*(esCorr>0)))),HSTACK(w,p,c,BYROW(w,LAMBDA(x,SUM(Filtro*(fIni>=x)*(fIni<x+7))))))');
+    '=LET(d,DASHBOARD!$B$6,n,ROUNDUP((DASHBOARD!$C$6-d+1)/7,0),w,SEQUENCE(MIN(n,16),1,d,7),t,BYROW(w,LAMBDA(x,SUM(Filtro*(fIni>=x)*(fIni<x+7)))),c,BYROW(w,LAMBDA(x,SUM(Filtro*(fIni>=x)*(fIni<x+7)*(esCorr>0)))),HSTACK(w,t-c,c,t))');
   ws.getRange('B22:B37').setNumberFormat('dd/mm');
   // 2. por tipo de mantenimiento
   bloque(40, 'OT POR TIPO DE MANTENIMIENTO', 'Cantidad y horas hombre', ['TIPO', 'OT', 'HH'],
@@ -248,7 +248,8 @@ function crearDashboard(workbook: ExcelScript.Workbook, rehacer: boolean) {
     ch.getLegend().setPosition(ExcelScript.ChartLegendPosition.bottom);
     return ch;
   };
-  const c1 = graf(ExcelScript.ChartType.columnStacked, 'B21:D37', 'F19', 'L37', 'OT por semana');
+  const c1 = graf(ExcelScript.ChartType.columnStacked, 'C21:D37', 'F19', 'L37', 'OT por semana');
+  c1.getSeries().forEach(sr => sr.setXAxisValues(ws!.getRange('B22:B37')));
   c1.getSeries()[0].getFormat().getFill().setSolidColor('#257DE0'); c1.getSeries()[1].getFormat().getFill().setSolidColor('#F47230');
   const c2 = graf(ExcelScript.ChartType.barClustered, 'D54:D64', 'H52', 'L65', 'Correctivos por equipo');
   c2.getSeries()[0].setXAxisValues(ws.getRange('B55:B64'));
