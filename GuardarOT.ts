@@ -118,10 +118,7 @@ function main(workbook: ExcelScript.Workbook, datos: string, rutaPdf: string): s
   guardar(tO, fila, OT.length - 1);
   ordenar(tO, OT);
   ['FECHA INICIO', 'FECHA TERMINO'].forEach(h => { const c = tO.getColumnByName(h); if (c) c.getRangeBetweenHeaderAndTotal().setNumberFormat('dd/mm/yyyy'); });
-  // el dashboard nunca debe impedir que se guarde la OT
-  if (!workbook.getWorksheet('DASHBOARD')) {
-    try { crearDashboard(workbook, false); } catch (e) { const w = workbook.getWorksheet('DASHBOARD'); if (w) w.delete(); }
-  }
+  // el dashboard se crea solo a mano (accion 'dashboard'): así nunca frena el guardado de una OT
 
   // --- REPUESTOS: borra los de esta OT y los vuelve a escribir ---
   const tR = tabla('REPUESTOS', 'tblRepuestos', REP);
@@ -146,6 +143,7 @@ function crearDashboard(workbook: ExcelScript.Workbook, rehacer: boolean) {
   if (ws && rehacer) { ws.delete(); ws = undefined; }
   if (ws) return;
   ['fIni', 'fDim', 'Filtro', 'FiltroP', 'esCorr', 'esFalla', 'hPar', 'nDias'].forEach(n => { const it = workbook.getNamedItem(n); if (it) it.delete(); });
+  workbook.getApplication().setCalculationMode(ExcelScript.CalculationMode.manual); // no recalcula en cada paso (con miles de OT se colgaba)
   ws = workbook.addWorksheet('DASHBOARD');
   ws.setPosition(0);
   ws.setShowGridlines(false);
@@ -431,6 +429,7 @@ function crearDashboard(workbook: ExcelScript.Workbook, rehacer: boolean) {
 
   txt('B108', 'DM = 1 − horas de parada en operación ÷ (flota × h/día × días). MTBF = horas disponibles ÷ fallas. MTTR = horas de parada por falla ÷ fallas. Flota, h/día y meta se editan en las celdas amarillas.', 8, false, GRIS);
   R('R:AZ').setColumnHidden(true);
+  workbook.getApplication().setCalculationMode(ExcelScript.CalculationMode.automatic);
   W.getRange('B7').select();
 }
 
