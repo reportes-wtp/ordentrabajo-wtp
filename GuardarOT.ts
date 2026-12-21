@@ -145,7 +145,7 @@ function crearDashboard(workbook: ExcelScript.Workbook, rehacer: boolean) {
   const NOMBRES = ['fini', 'fdim', 'filtro', 'filtrop', 'escorr', 'esfalla', 'hpar', 'ndias'];
   workbook.getNames().forEach(n => { if (NOMBRES.indexOf(n.getName().toLowerCase()) >= 0) n.delete(); });
   workbook.getWorksheets().forEach(h => h.getNames().forEach(n => { if (NOMBRES.indexOf(n.getName().toLowerCase()) >= 0) n.delete(); }));
-  workbook.getApplication().setCalculationMode(ExcelScript.CalculationMode.manual); // no recalcula en cada paso (con miles de OT se colgaba)
+  workbook.getApplication().setCalculationMode(ExcelScript.CalculationMode.automatic); // en manual Excel rechaza los nombres
   ws = workbook.addWorksheet('DASHBOARD');
   ws.setPosition(0);
   ws.setShowGridlines(false);
@@ -431,7 +431,6 @@ function crearDashboard(workbook: ExcelScript.Workbook, rehacer: boolean) {
 
   txt('B108', 'DM = 1 − horas de parada en operación ÷ (flota × h/día × días). MTBF = horas disponibles ÷ fallas. MTTR = horas de parada por falla ÷ fallas. Flota, h/día y meta se editan en las celdas amarillas.', 8, false, GRIS);
   R('R:AZ').setColumnHidden(true);
-  workbook.getApplication().setCalculationMode(ExcelScript.CalculationMode.automatic);
   W.getRange('B7').select();
 }
 
