@@ -208,7 +208,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
     </div>
   </section>
 
-  <section class="card">
+  <section class="card" id="firmaCard" hidden>
     <h2>Firma de responsables</h2>
     <div class="sigs">
       <div class="sig"><canvas id="sg1" aria-label="Firma del trabajador"></canvas><div class="row"><small id="fl1">Trabajador</small><button class="btn" type="button" data-clr="sg1">Borrar</button></div></div>
@@ -491,9 +491,7 @@ function otPage(doc,v,s1,s2){
   B(8.5);T('ESTADO DE EQUIPO',LX,y+9.5);N(8.5);T(v.eqest,CV,y+9.5,{align:'center'});y+=12;ln(y,[91,155,213],0.5);
   band('FIRMA DE RESPONSABLES',null,14);ln(y,[0,0,0],1);
   h=770-y;const half=W/2;
-  [[s1,(v.trab.split('\n')[0]||'').split(' – ')[0]],[s2,String(v.sup||'').split(' – ')[0]]].forEach(([s,nm],i)=>{
-    if(!s)return;const bx=X0+i*half;let sh=h-18,sw=sh*s.r;if(sw>half-30){sw=half-30;sh=sw/s.r}
-    doc.addImage(s.d,'PNG',bx+(half-sw)/2,y+3,sw,sh);N(7);T(nm,bx+half/2,y+h-5,{align:'center'})});
+  // la firma va en blanco, como el formato aprobado (se firma por Kofax)
   y+=h;doc.setLineWidth(0.6);doc.rect(X0,top,W,y-top);
 }
 function matTxt(){return reps.filter(r=>U(r.des)).map(r=>(+r.can>0?r.can+' '+U(r.und||'UND')+' – ':'')+U(r.des)+(U(r.par)?' (N° PARTE '+U(r.par)+')':'')).join('\n')}
