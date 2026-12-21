@@ -332,13 +332,18 @@ function crearDashboard(workbook: ExcelScript.Workbook, rehacer: boolean) {
     try { ch.getAxes().getValueAxis().getMajorGridlines().getFormat().getLine().setColor('#E8ECF0'); } catch (e) { /* opcional */ }
     try { ch.getAxes().getValueAxis().getFormat().getLine().setColor(BLANCO); } catch (e) { /* opcional */ }
   };
+  const serie = (ch: ExcelScript.Chart, i: number, nombre: string, valores: string, ejeX: string) => {
+    let s = ch.getSeries()[i];
+    if (!s) s = ch.addChartSeries(nombre);
+    s.setName(nombre); s.setValues(R(valores)); s.setXAxisValues(R(ejeX));
+    return s;
+  };
   titulo(24, 'TENDENCIA Y MEZCLA', 'Tendencia de las últimas 12 semanas (hasta la fecha HASTA) y mezcla del periodo filtrado');
   // 1. OT por semana + % programado
   const c1 = W.addChart(ExcelScript.ChartType.columnStacked, R('AB3:AC14'), ExcelScript.ChartSeriesBy.columns);
   c1.setPosition('B26', 'H42');
-  const s1 = c1.getSeries();
-  s1[0].setName('Programadas'); s1[1].setName('Correctivas');
-  s1.forEach(s => { s.setXAxisValues(R('AA3:AA14')); try { s.setGapWidth(55); } catch (e) { /* opcional */ } });
+  const s1 = [serie(c1, 0, 'Programadas', 'AB3:AB14', 'AA3:AA14'), serie(c1, 1, 'Correctivas', 'AC3:AC14', 'AA3:AA14')];
+  s1.forEach(s => { try { s.setGapWidth(55); } catch (e) { /* opcional */ } });
   s1[0].getFormat().getFill().setSolidColor(C_PREV); s1[1].getFormat().getFill().setSolidColor(C_CORR);
   try {
     const l = c1.addChartSeries('% programado');
@@ -353,7 +358,7 @@ function crearDashboard(workbook: ExcelScript.Workbook, rehacer: boolean) {
   // 2. mezcla de mantenimiento
   const c2 = W.addChart(ExcelScript.ChartType.doughnut, R('AG3:AG7'), ExcelScript.ChartSeriesBy.columns);
   c2.setPosition('I26', 'P42');
-  const s2 = c2.getSeries()[0]; s2.setXAxisValues(R('AF3:AF7')); s2.setName('OT');
+  const s2 = serie(c2, 0, 'OT', 'AG3:AG7', 'AF3:AF7');
   try { s2.setDoughnutHoleSize(58); } catch (e) { /* opcional */ }
   try { const pts = s2.getPoints(); [C_PREV, C_ENG, C_INS, C_CORR, C_OTR].forEach((c, i) => { if (pts[i]) pts[i].getFormat().getFill().setSolidColor(c); }); } catch (e) { /* opcional */ }
   try { s2.setHasDataLabels(true); const dl = s2.getDataLabels(); dl.setShowValue(false); dl.setShowPercentage(true); dl.getFormat().getFont().setColor(BLANCO); dl.getFormat().getFont().setBold(true); } catch (e) { /* opcional */ }
@@ -364,7 +369,7 @@ function crearDashboard(workbook: ExcelScript.Workbook, rehacer: boolean) {
   const barra = (rv: string, rx: string, arriba: string, abajo: string, tit: string, color: string) => {
     const ch = W.addChart(ExcelScript.ChartType.barClustered, R(rv), ExcelScript.ChartSeriesBy.columns);
     ch.setPosition(arriba, abajo);
-    const s = ch.getSeries()[0]; s.setXAxisValues(R(rx)); s.setName('Correctivos'); s.getFormat().getFill().setSolidColor(color);
+    const s = serie(ch, 0, 'Correctivos', rv, rx); s.getFormat().getFill().setSolidColor(color);
     try { s.setGapWidth(45); } catch (e) { /* opcional */ }
     try { s.setHasDataLabels(true); s.getDataLabels().setShowValue(true); s.getDataLabels().getFormat().getFont().setColor(NAVY); s.getDataLabels().getFormat().getFont().setBold(true); } catch (e) { /* opcional */ }
     ch.getAxes().getCategoryAxis().setReversePlotOrder(true);
