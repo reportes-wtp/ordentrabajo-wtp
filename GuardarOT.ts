@@ -411,7 +411,7 @@ function crearDashboard(workbook: ExcelScript.Workbook, rehacer: boolean) {
   titulo(78, 'BACKLOG GENERADO', 'Trabajos pendientes reportados en las OT del periodo (los 12 más recientes)');
   cabecera(80, ['N° BIEN', 'EQUIPO', 'FECHA', 'DÍAS', 'PRIORIDAD', 'TRABAJO PENDIENTE']);
   cuerpo(81, 92);
-  f('B81', '=LET(m,Filtro*(tblOT[GENERA BACKLOG]="SI"),IF(SUM(m)=0,"Sin backlog generado en el periodo",TAKE(SORTBY(FILTER(HSTACK(tblOT[N° BIEN],tblOT[EQUIPO],fIni,TODAY()-fIni,tblOT[PRIORIDAD],tblOT[DESCRIPCION BACKLOG]),m),FILTER(fIni,m),-1),12)))');
+  f('B81', '=LET(m,Filtro*(tblOT[GENERA BACKLOG]="SI"),IF(SUM(m)=0,"Sin backlog generado en el periodo",TAKE(SORTBY(FILTER(HSTACK(tblOT[N° BIEN]&"",tblOT[EQUIPO]&"",fIni,TODAY()-fIni,tblOT[PRIORIDAD]&"",tblOT[DESCRIPCION BACKLOG]&""),m),FILTER(fIni,m),-1),12)))');
   R('B81:B92').getFormat().getFont().setBold(true);
   R('D81:D92').setNumberFormat('dd/mm/yy'); R('E81:E92').setNumberFormat('0');
   R('D80:F92').getFormat().setHorizontalAlignment(ExcelScript.HorizontalAlignment.center);
@@ -423,7 +423,7 @@ function crearDashboard(workbook: ExcelScript.Workbook, rehacer: boolean) {
   titulo(94, 'ÚLTIMAS OT REGISTRADAS', 'Lo más reciente que llegó desde la app (según frente, turno y equipo elegidos)');
   cabecera(96, ['N° BIEN', 'EQUIPO', 'FECHA', 'TIPO', 'HORAS', 'ESTADO', 'TRABAJO REALIZADO']);
   cuerpo(97, 106);
-  f('B97', '=LET(m,fDim*(fIni>0),IF(SUM(m)=0,"Todavía no hay OT",TAKE(SORTBY(FILTER(HSTACK(tblOT[N° BIEN],tblOT[EQUIPO],fIni,tblOT[TIPO MANTTO],' + NUM('DURACION (H)') + ',tblOT[ESTADO EQUIPO],tblOT[TRABAJO REALIZADO]),m),FILTER(fIni+IFERROR(--tblOT[HORA INICIO],0),m),-1),10)))');
+  f('B97', '=LET(m,fDim*(fIni>0),IF(SUM(m)=0,"Todavía no hay OT",TAKE(SORTBY(FILTER(HSTACK(tblOT[N° BIEN]&"",tblOT[EQUIPO]&"",fIni,tblOT[TIPO MANTTO]&"",' + NUM('DURACION (H)') + ',tblOT[ESTADO EQUIPO]&"",tblOT[TRABAJO REALIZADO]&""),m),FILTER(fIni+IFERROR(--tblOT[HORA INICIO],0),m),-1),10)))');
   R('B97:B106').getFormat().getFont().setBold(true);
   R('D97:D106').setNumberFormat('dd/mm/yy'); R('F97:F106').setNumberFormat('0.0');
   R('D96:G106').getFormat().setHorizontalAlignment(ExcelScript.HorizontalAlignment.center);
