@@ -7,8 +7,10 @@
 function main(workbook: ExcelScript.Workbook, datos: string, rutaPdf: string): string {
   const d = JSON.parse(datos) as { [k: string]: unknown };
   const accion = String(d.accion || 'ot');
-  if (accion === 'dashboard') { crearDashboard(workbook, true); return 'OK dashboard'; } // para rehacerlo a mano
-  if (['ot', 'indirecto', 'turno'].indexOf(accion) < 0) return 'IGNORADO ' + accion; // lecturas u otras acciones no escriben nada
+  // Todas las respuestas son JSON: el flujo se las devuelve tal cual a la app y al tablero web
+  if (accion === 'datos') return leerDatos(workbook);
+  if (accion === 'dashboard') { crearDashboard(workbook, true); return '{"ok":true,"dashboard":true}'; } // para rehacerlo a mano
+  if (['ot', 'indirecto', 'turno'].indexOf(accion) < 0) return '{"ok":true,"ignorado":"' + accion + '"}'; // otras acciones no escriben nada
 
   const OT: string[][] = [
     ['ID', 'id'], ['FECHA REGISTRO', 'registro'], ['N° OT', 'ot'], ['TRABAJO REALIZADO', 'trabajo'], ['ESTADO OT', 'estado'],
@@ -100,7 +102,7 @@ function main(workbook: ExcelScript.Workbook, datos: string, rutaPdf: string): s
     const t = accion === 'indirecto' ? tabla('NO_PRODUCTIVO', 'tblIndirectos', IND) : tabla('TURNOS', 'tblTurnos', TUR);
     guardar(t, cols.map(c => c[1] === 'registro' ? fechaPeru(String(d.registro || '')) : val(d[c[1]])), -1);
     ordenar(t, cols);
-    return 'OK ' + accion;
+    return '{"ok":true}';
   }
 
   // --- OT ---
@@ -131,7 +133,7 @@ function main(workbook: ExcelScript.Workbook, datos: string, rutaPdf: string): s
     tR.addRow(-1, REP.map(c => c[1] === 'id' ? val(d.id) : c[1] === 'fecha' ? val(d.fecha_inicio) : c[1] === 'bien' ? val(d.bien) : val(r[c[1]])));
   }
   ordenar(tR, REP);
-  return 'OK ot ' + d.id;
+  return '{"ok":true}';
 }
 
 
@@ -259,4 +261,18 @@ function crearDashboard(workbook: ExcelScript.Workbook, rehacer: boolean) {
   c3.getSeries()[0].getFormat().getFill().setSolidColor('#257DE0'); c3.getLegend().setVisible(false);
   c3.getAxes().getCategoryAxis().setReversePlotOrder(true);
   const c4 = graf(ExcelScript.ChartType.pie, 'B42:C49', 'F40', 'L51', 'OT por tipo de mantenimiento');
+}
+
+// ======================= LECTURA PARA EL TABLERO WEB (no modifica nada) =======================
+function leerDatos(workbook: ExcelScript.Workbook): string {
+  const leer = (nombre: string, quitar: string[]) => {
+    const t = workbook.getTable(nombre);
+    if (!t || t.getRowCount() === 0) return { h: [] as string[], r: [] as (string | number | boolean)[][] };
+    const h = t.getHeaderRowRange().getValues()[0].map(x => String(x));
+    const keep: number[] = [];
+    h.forEach((x, i) => { if (quitar.indexOf(x) < 0) keep.push(i); });
+    const r = t.getRangeBetweenHeaderAndTotal().getValues().filter(f => String(f[0]) !== '').map(f => keep.map(i => f[i]));
+    return { h: keep.map(i => h[i]), r: r };
+  };
+  return JSON.stringify({ ok: true, ot: leer('tblOT', ['PDF', 'DESCRIPCION', 'OBSERVACIONES', 'MATERIALES', 'ARCHIVO']), ind: leer('tblIndirectos', []), tur: leer('tblTurnos', []), rep: leer('tblRepuestos', []) });
 }
