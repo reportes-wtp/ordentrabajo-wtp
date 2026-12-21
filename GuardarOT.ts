@@ -310,7 +310,6 @@ function crearDashboard(workbook: ExcelScript.Workbook, rehacer: boolean) {
     R(a).setValues(v);
   };
   relleno('AA3:AD14', 12, 4, true); relleno('AG3:AG7', 5, 1, false); relleno('AI3:AJ10', 8, 2, true); relleno('AL3:AM10', 8, 2, true);
-  R('R:AZ').setColumnHidden(true);
 
   // ---------- gráficos ----------
   const estilo = (ch: ExcelScript.Chart, titulo: string, sub: string) => {
@@ -328,6 +327,7 @@ function crearDashboard(workbook: ExcelScript.Workbook, rehacer: boolean) {
     try { ch.getAxes().getValueAxis().getFormat().getLine().setColor(BLANCO); } catch (e) { /* opcional */ }
   };
   const serie = (ch: ExcelScript.Chart, i: number, nombre: string, valores: string, ejeX: string) => {
+    ch.setPlotVisibleOnly(false);
     const s = ch.getSeries()[i];
     s.setName(nombre); s.setXAxisValues(R(ejeX));
     return s;
@@ -428,6 +428,7 @@ function crearDashboard(workbook: ExcelScript.Workbook, rehacer: boolean) {
   regla('G97:G106', '=$G97="OPERATIVO"', '', VERDE);
 
   txt('B108', 'DM = 1 − horas de parada en operación ÷ (flota × h/día × días). MTBF = horas disponibles ÷ fallas. MTTR = horas de parada por falla ÷ fallas. Flota, h/día y meta se editan en las celdas amarillas.', 8, false, GRIS);
+  R('R:AZ').setColumnHidden(true);
   W.getRange('B7').select();
 }
 
