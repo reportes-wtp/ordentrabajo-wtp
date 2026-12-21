@@ -137,7 +137,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
       <button class="btn" type="button" data-q="ARR">🔋 Auxilio de arranque</button>
       <button class="btn" type="button" data-q="COR">⚠️ Correctivo / otro</button>
     </div>
-    <div id="corBox" hidden><label style="margin-top:8px">¿Qué falla atendiste? <small>(toca la más parecida; si no está, escribe abajo)</small></label><div class="chips" id="corC"></div></div>
+    <div id="corBox" hidden><label for="corC" style="margin-top:8px">¿Qué falla atendiste? <small>(elige la más parecida y corrige abajo si hace falta)</small></label><select id="corC"></select></div>
     <div id="filBox" hidden><label style="margin-top:8px">¿Qué cambiaste? <small>(marca todo lo que hiciste)</small></label><div class="fil" id="fil"></div></div>
     <h2 style="margin-top:18px">Datos de la OT</h2>
     <div class="g">
@@ -170,8 +170,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <section class="card">
     <h2>Falla y trabajo</h2>
     <div class="g">
-      <div><label for="falla">Falla encontrada</label><textarea id="falla" placeholder="Toca una opción o escribe"></textarea><div class="chips" id="fallaC" hidden></div></div>
-      <div><label for="causa">Causa de falla</label><textarea id="causa" placeholder="Toca una opción o escribe"></textarea><div class="chips" id="causaC" hidden></div></div>
+      <div><label for="falla">Falla encontrada</label><select id="fallaC" hidden style="margin-bottom:6px"></select><textarea id="falla" placeholder="Elige de la lista o escribe aquí"></textarea></div>
+      <div><label for="causa">Causa de falla</label><select id="causaC" hidden style="margin-bottom:6px"></select><textarea id="causa" placeholder="Elige de la lista o escribe aquí"></textarea></div>
       <div class="full"><label for="desc">Descripción de la tarea realizada</label><textarea id="desc" style="min-height:140px" placeholder="LUBRICACIÓN DE PUNTOS DE ENGRASE...&#10;AJUSTE DE PERNOS...&#10;EQUIPO OPERATIVO."></textarea></div>
     </div>
   </section>
@@ -825,7 +825,7 @@ function aplicar(k){const t=T[k];cur=k;document.querySelectorAll('#qk button').f
   $('filBox').hidden=k!=='PM';SV('trabajo',t.t);SV('tipo',t.tipo);SV('falla',t.f);SV('causa',t.c);$('desc').value=t.d.join('\n');
   reps=t.m.map(m=>({des:m[0],und:m[1],can:'',par:''}));renderReps();
   SV('prog',t.prog);SV('sist',t.sist||'');SV('modo',t.modo||'');SV('afop',t.prog==='PROGRAMADO'?'NO':'SI');
-  if(k==='PM')pmBuild();else finDesc();corVer();$('corC').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'));
+  if(k==='PM')pmBuild();else finDesc();corVer();
   if($('hini').value)durar(Math.max(durSel,t.min));kpiVer();saveDraft();upd();
   if(k==='COR'){$('trabajo').focus();$('trabajo').scrollIntoView({behavior:'smooth',block:'center'})}else if(!$('bien').value){$('equipo').scrollIntoView({behavior:'smooth',block:'center'})}}
 document.querySelectorAll('#qk button').forEach(b=>b.onclick=()=>aplicar(b.dataset.q));
@@ -878,14 +878,14 @@ const CORR=[
  ['🧹 Radiador obstruido','LIMPIEZA DE RADIADOR','RADIADOR OBSTRUIDO','SUCIEDAD POR CONDICIONES DE TRABAJO','MOTOR','OBSTRUCCION / CONTAMINACION','CONDICIONES DE TRABAJO SEVERAS',['LIMPIEZA DE RADIADOR.','PRUEBA DE FUNCIONAMIENTO.']]];
 const FALLAS=['EQUIPO NO ARRANCA','EQUIPO SE APAGA','EQUIPO BLOQUEADO','FUGA DE ACEITE HIDRÁULICO','FUGA DE COMBUSTIBLE','FOCO QUEMADO','NEUMÁTICO BAJO DE AIRE','BAJO NIVEL DE REFRIGERANTE','BATERÍA BAJA','EXTINTOR VENCIDO','FAJA ROTA'];
 const CAUSAS=['HORAS DE TRABAJO','VIBRACIÓN DEL EQUIPO','BATERÍA BAJA','FUSIBLE QUEMADO','AIRE EN EL SISTEMA DE COMBUSTIBLE','CLAVO INCRUSTADO EN BANDA DE RODAMIENTO','FECHA DE CADUCIDAD','HUMEDAD / LLUVIA','MALA OPERACIÓN','FATIGA DE MATERIAL','POR EVALUAR'];
-$('corC').innerHTML=CORR.map((c,k)=>'<button class="btn" type="button" data-c="'+k+'">'+c[0]+'</button>').join('');
-$('fallaC').innerHTML=FALLAS.map(x=>'<button class="btn" type="button">'+x+'</button>').join('');
-$('causaC').innerHTML=CAUSAS.map(x=>'<button class="btn" type="button">'+x+'</button>').join('');
-[['fallaC','falla'],['causaC','causa']].forEach(([c,f])=>$(c).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;SV(f,b.textContent);$(f).classList.remove('bad');$(c).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));saveDraft()}));
-$('corC').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const c=CORR[+b.dataset.c];$('corC').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+$('corC').innerHTML='<option value="">— Elegir —</option>'+CORR.map((c,k)=>'<option value="'+k+'">'+c[0]+'</option>').join('')+'<option value="x">✏️ Otra (escribir a mano)</option>';
+$('fallaC').innerHTML='<option value="">— Elegir falla —</option>'+FALLAS.map(x=>'<option>'+x+'</option>').join('')+'<option value="x">✏️ Otra (escribir a mano)</option>';
+$('causaC').innerHTML='<option value="">— Elegir causa —</option>'+CAUSAS.map(x=>'<option>'+x+'</option>').join('')+'<option value="x">✏️ Otra (escribir a mano)</option>';
+[['fallaC','falla'],['causaC','causa']].forEach(([c,f])=>$(c).addEventListener('change',()=>{const v=$(c).value;if(!v)return;if(v==='x'){SV(f,'');$(f).focus();return}SV(f,v);$(f).classList.remove('bad');saveDraft()}));
+$('corC').addEventListener('change',()=>{const v=$('corC').value;if(v==='x'){SV('trabajo','');$('trabajo').focus();return}if(v==='')return;const c=CORR[+v];
   SV('trabajo',c[1]);SV('falla',c[2]);SV('causa',c[3]);SV('sist',c[4]);SV('modo',c[5]);SV('ccat',c[6]);$('desc').value=c[7].join('\n');finDesc();['falla','sist','modo'].forEach(k=>$(k).classList.remove('bad'));saveDraft();upd();
   if(!$('bien').value)$('equipo').scrollIntoView({behavior:'smooth',block:'center'})});
-function corVer(){const t=U($('tipo').value),c=/CORRECTIVO|DAÑO/.test(t);$('corBox').hidden=cur!=='COR';$('fallaC').hidden=$('causaC').hidden=!c}
+function corVer(){const t=U($('tipo').value),c=/CORRECTIVO|DAÑO/.test(t);$('corBox').hidden=cur!=='COR';$('fallaC').hidden=$('causaC').hidden=!c;['corC','fallaC','causaC'].forEach(k=>$(k).value='')}
 $('tipo').addEventListener('change',corVer);
 // datos de control: solo a la vista en correctivos
 let kpiMan=false;function kpiVer(){const t=U($('tipo').value),v=kpiMan||/CORRECTIVO|DAÑO/.test(t);document.querySelector('.ctrl').classList.toggle('oculto',!v);$('ctrlT').textContent=v?'Ocultar datos de control (KPI)':'Ver datos de control (KPI)'}
