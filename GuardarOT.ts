@@ -142,7 +142,9 @@ function crearDashboard(workbook: ExcelScript.Workbook, rehacer: boolean) {
   let ws = workbook.getWorksheet('DASHBOARD');
   if (ws && rehacer) { ws.delete(); ws = undefined; }
   if (ws) return;
-  ['fIni', 'fDim', 'Filtro', 'FiltroP', 'esCorr', 'esFalla', 'hPar', 'nDias'].forEach(n => { const it = workbook.getNamedItem(n); if (it) it.delete(); });
+  const NOMBRES = ['fini', 'fdim', 'filtro', 'filtrop', 'escorr', 'esfalla', 'hpar', 'ndias'];
+  workbook.getNames().forEach(n => { if (NOMBRES.indexOf(n.getName().toLowerCase()) >= 0) n.delete(); });
+  workbook.getWorksheets().forEach(h => h.getNames().forEach(n => { if (NOMBRES.indexOf(n.getName().toLowerCase()) >= 0) n.delete(); }));
   workbook.getApplication().setCalculationMode(ExcelScript.CalculationMode.manual); // no recalcula en cada paso (con miles de OT se colgaba)
   ws = workbook.addWorksheet('DASHBOARD');
   ws.setPosition(0);
