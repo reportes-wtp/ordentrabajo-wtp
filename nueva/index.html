@@ -427,47 +427,47 @@ function boxText(doc,t,x,y,w,h,opt){
 }
 function otPage(doc,v,s1,s2){
   // réplica del formato Excel aprobado (coordenadas en pt, hoja carta)
-  const X0=86,X1=524,W=X1-X0,top=54;let y=top;
+  const X0=30,X1=582,W=X1-X0,top=28,K=1.105;let y=top;
   doc.setDrawColor(0);doc.setTextColor(0);
   const T=(t,x,yy,o)=>{if(t)doc.text(String(t),x,yy,o||{})};
-  const B=(fs)=>{doc.setFont('helvetica','bold');doc.setFontSize(fs)},N=(fs)=>{doc.setFont('helvetica','normal');doc.setFontSize(fs)};
+  const B=(fs)=>{doc.setFont('helvetica','bold');doc.setFontSize(fs*1.12)},N=(fs)=>{doc.setFont('helvetica','normal');doc.setFontSize(fs*1.12)};
   const ln=(yy,c,w)=>{doc.setDrawColor(...(c||[0,0,0]));doc.setLineWidth(w||0.5);doc.line(X0,yy,X1,yy);doc.setDrawColor(0)};
   // encabezado
-  if(LOGO_B){const h=46,w=h*LOGO_B_R;doc.addImage(LOGO_B,'JPEG',X0+5,y+3,w,h)}
-  if(LOGO_P){const h=48,w=Math.min(h*LOGO_P_R,100);doc.addImage(LOGO_P,'JPEG',X1-17-w,y+3,w,w/LOGO_P_R)}
-  B(12.5);T('ORDEN DE TRABAJO',X0+W*0.50,y+28,{align:'center'});
-  if(CFG.proyecto){N(8);T(String(CFG.proyecto).toUpperCase(),X0+W*0.48,y+42,{align:'center'})}
-  y+=55;ln(y);
+  if(LOGO_B){const h=54,w=h*LOGO_B_R;doc.addImage(LOGO_B,'JPEG',X0+8,y+4,w,h)}
+  if(LOGO_P){const h=56,w=Math.min(h*LOGO_P_R,120);doc.addImage(LOGO_P,'JPEG',X1-14-w,y+4,w,w/LOGO_P_R)}
+  B(12.5);T('ORDEN DE TRABAJO',X0+W*0.50,y+36,{align:'center'});
+  if(CFG.proyecto){N(8);T(String(CFG.proyecto).toUpperCase(),X0+W*0.50,y+50,{align:'center'})}
+  y+=64;ln(y);
   const LX=X0+2,CV=X0+W*0.65;   // etiqueta y centro de valores
   // trabajo realizado + N° OT
-  B(8.5);const tl=doc.splitTextToSize(v.trabajo||'',150);const th=Math.max(15,tl.length*10+5);
-  T('TRABAJO REALIZADO',LX,y+10.5);tl.forEach((l,k)=>T(l,X0+W*0.535,y+10.5+k*10,{align:'center'}));T(v.ot,X0+W*0.86,y+10.5,{align:'center'});
+  B(8.5);const tl=doc.splitTextToSize(v.trabajo||'',190);const th=Math.max(16.5,tl.length*11+5.5);
+  T('TRABAJO REALIZADO',LX,y+11.5);tl.forEach((l,k)=>T(l,X0+W*0.535,y+11.5+k*11,{align:'center'}));T(v.ot,X0+W*0.86,y+11.5,{align:'center'});
   y+=th;
-  B(8.5);T('ESTADO DE OT',LX,y+10);N(8.5);T(v.estado,CV,y+10,{align:'center'});y+=14;ln(y,[0,0,0],0.5);
-  const fila=(lab,val)=>{B(8.5);T(lab,LX,y+9);N(8.5);T(val,CV,y+9,{align:'center'});y+=12};
+  B(8.5);T('ESTADO DE OT',LX,y+11);N(8.5);T(v.estado,CV,y+11,{align:'center'});y+=15.5;ln(y,[0,0,0],0.5);
+  const fila=(lab,val)=>{B(8.5);T(lab,LX,y+10);N(8.5);T(val,CV,y+10,{align:'center'});y+=13.3};
   fila('EQUIPO',v.equipo);fila(CFG.etqCodigo||'N° DE BIEN',v.bien);fila('TIPO DE MANTENIMIENTO',v.tipo);
-  B(8.5);T('FRENTE DE TRABAJO',LX,y+9);N(8.5);T(v.frente,X0+W*0.415,y+9,{align:'center'});
-  T(U(v.unidad)==='KM'?'KILOMETRAJE':'HOROMETRO',X0+W*0.66,y+9,{align:'center'});T(v.horo,X0+W*0.87,y+9,{align:'center'});T(v.unidad,X1-12,y+9,{align:'center'});y+=12;
-  const band=(t,t2,h)=>{h=h||12;doc.setFillColor(191,191,191);doc.rect(X0,y,W,h,'F');B(8);
-    if(t2){T(t,X0+W*0.26,y+h-3.5,{align:'center'});T(t2,X0+W*0.76,y+h-3.5,{align:'center'})}else T(t,X0+W/2,y+h-3.5,{align:'center'});y+=h};
+  B(8.5);T('FRENTE DE TRABAJO',LX,y+10);N(8.5);T(v.frente,X0+W*0.415,y+10,{align:'center'});
+  T(U(v.unidad)==='KM'?'KILOMETRAJE':'HOROMETRO',X0+W*0.66,y+10,{align:'center'});T(v.horo,X0+W*0.87,y+10,{align:'center'});T(v.unidad,X1-12,y+10,{align:'center'});y+=13.3;
+  const band=(t,t2,h)=>{h=(h||12)*K;doc.setFillColor(191,191,191);doc.rect(X0,y,W,h,'F');B(8);
+    if(t2){T(t,X0+W*0.26,y+h-3.8,{align:'center'});T(t2,X0+W*0.76,y+h-3.8,{align:'center'})}else T(t,X0+W/2,y+h-3.8,{align:'center'});y+=h};
   band('DURACION DE LA TAREA');
-  B(8.5);T('FECHA DE INICIO',LX,y+9);N(8.5);T(fdate(v.fini),X0+W*0.415,y+9,{align:'center'});B(8.5);T('FECHA DE TERMINO',X0+W*0.53,y+9);N(8.5);T(fdate(v.ffin),X0+W*0.90,y+9,{align:'center'});
-  y+=12;ln(y,[217,217,217],0.4);
-  B(8.5);T('HORA INICIAL',LX,y+9);N(8.5);T(v.hini,X0+W*0.415,y+9,{align:'center'});B(8.5);T('HORA FINAL',X0+W*0.53,y+9);N(8.5);T(v.hfin,X0+W*0.90,y+9,{align:'center'});y+=12;
+  B(8.5);T('FECHA DE INICIO',LX,y+10);N(8.5);T(fdate(v.fini),X0+W*0.415,y+10,{align:'center'});B(8.5);T('FECHA DE TERMINO',X0+W*0.53,y+10);N(8.5);T(fdate(v.ffin),X0+W*0.90,y+10,{align:'center'});
+  y+=13.3;ln(y,[217,217,217],0.4);
+  B(8.5);T('HORA INICIAL',LX,y+10);N(8.5);T(v.hini,X0+W*0.415,y+10,{align:'center'});B(8.5);T('HORA FINAL',X0+W*0.53,y+10);N(8.5);T(v.hfin,X0+W*0.90,y+10,{align:'center'});y+=13.3;
   band('FALLA ENCONTRADA','CAUSA DE FALLA');
-  let h=29;boxText(doc,v.falla,X0+4,y,W/2-8,h,{center:true,fs:8});boxText(doc,v.causa,X0+W/2+4,y,W/2-8,h,{center:true,fs:8});y+=h;
+  let h=29*K;boxText(doc,v.falla,X0+4,y,W/2-8,h,{center:true,fs:9});boxText(doc,v.causa,X0+W/2+4,y,W/2-8,h,{center:true,fs:9});y+=h;
   band('DESCRIPCION DE LA TAREA REALIZADA',null,13);
-  h=131;boxText(doc,v.desc,X0+2,y+3,W-6,h-6,{fs:8});y+=h;
+  h=131*K;boxText(doc,v.desc,X0+2,y+3,W-6,h-6,{fs:9});y+=h;
   band('TRABAJADORES','SUPERVISOR/CAPATAZ');
-  h=44;boxText(doc,String(v.trab||'').split('\n').map(x=>x.split(' – ')[0]).join('\n'),X0+2,y+3,W/2-6,h-6,{fs:8});boxText(doc,String(v.sup||'').split(' – ')[0],X0+W/2+4,y+3,W/2-8,h-6,{center:true,fs:8});y+=h;
+  h=44*K;boxText(doc,String(v.trab||'').split('\n').map(x=>x.split(' – ')[0]).join('\n'),X0+2,y+3,W/2-6,h-6,{fs:9});boxText(doc,String(v.sup||'').split(' – ')[0],X0+W/2+4,y+3,W/2-8,h-6,{center:true,fs:9});y+=h;
   band('MATERIALES USADOS');
-  h=94;boxText(doc,v.mat,X0+2,y+3,W-6,h-6,{fs:8});y+=h;
+  h=94*K;boxText(doc,v.mat,X0+2,y+3,W-6,h-6,{fs:9});y+=h;
   band('OBSERVACIONES',null,13);
-  h=64;boxText(doc,v.obs,X0+2,y+3,W-6,h-6,{fs:8});y+=h;
+  h=64*K;boxText(doc,v.obs,X0+2,y+3,W-6,h-6,{fs:9});y+=h;
   ln(y,[217,217,217],0.4);
-  B(8.5);T('ESTADO DE EQUIPO',LX,y+8.5);N(8.5);T(v.eqest,CV,y+8.5,{align:'center'});y+=11;ln(y,[91,155,213],0.5);
+  B(8.5);T('ESTADO DE EQUIPO',LX,y+9.5);N(8.5);T(v.eqest,CV,y+9.5,{align:'center'});y+=12;ln(y,[91,155,213],0.5);
   band('FIRMA DE RESPONSABLES',null,14);ln(y,[0,0,0],1);
-  h=731-y;const half=W/2;
+  h=770-y;const half=W/2;
   [[s1,(v.trab.split('\n')[0]||'').split(' – ')[0]],[s2,String(v.sup||'').split(' – ')[0]]].forEach(([s,nm],i)=>{
     if(!s)return;const bx=X0+i*half;let sh=h-18,sw=sh*s.r;if(sw>half-30){sw=half-30;sh=sw/s.r}
     doc.addImage(s.d,'PNG',bx+(half-sw)/2,y+3,sw,sh);N(7);T(nm,bx+half/2,y+h-5,{align:'center'})});
