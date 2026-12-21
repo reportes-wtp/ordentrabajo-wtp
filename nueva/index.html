@@ -404,12 +404,14 @@ async function addFiles(list){
   const room=MAX-photos.length;
   for(const f of imgs.slice(0,room)){let b=f;try{b=new Blob([await f.arrayBuffer()],{type:f.type||'image/jpeg'})}catch(e){}photos.push({id:++uid,file:b,url:URL.createObjectURL(b)})}
   if(imgs.length>room)msg('Solo se agregaron '+room+'. El máximo es '+MAX+' fotos.',true);else msg(photos.length+' foto(s) listas.');
-  render();
+  render();prep();
 }
+// las fotos se preparan para el PDF apenas se agregan, así al tocar Generar PDF sale casi al instante
+window._dbg=()=>({prep:photos.filter(p=>p.cell).length,n:photos.length,busy});let prepOn=false;async function prep(){if(prepOn)return;prepOn=true;try{for(;;){const p=photos.find(x=>!x.fail&&!(x.cell&&x.cm===mode));if(!p||busy)break;const m=mode;try{const d=await cellJpg(p.url,p.file);if(photos.includes(p)&&m===mode){p.cell=d;p.cm=m}else if(m!==mode)continue}catch(e){p.fail=true}await new Promise(r=>setTimeout(r,30))}}finally{prepOn=false}}
 document.addEventListener('change',e=>{if(e.target.classList&&e.target.classList.contains('fi')){addFiles(e.target.files);e.target.value=''}});
 $('clr').onclick=()=>{if(busy)return;const b=$('clr');if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='¿Seguro? Toca otra vez';setTimeout(()=>{b.dataset.c='';b.textContent='Borrar fotos'},3000);return}
   photos.forEach(p=>URL.revokeObjectURL(p.url));photos=[];b.dataset.c='';b.textContent='Borrar fotos';msg('Fotos borradas.');render()};
-function setMode(m){mode=m;$('mCover').setAttribute('aria-pressed',m==='cover');$('mFit').setAttribute('aria-pressed',m==='fit');render()}
+function setMode(m){mode=m;$('mCover').setAttribute('aria-pressed',m==='cover');$('mFit').setAttribute('aria-pressed',m==='fit');render();prep()}
 $('mCover').onclick=()=>setMode('cover');$('mFit').onclick=()=>setMode('fit');
 
 // nueva OT
@@ -519,7 +521,7 @@ $('gen').onclick=async()=>{
       const k=i%PER;
       if(k===0){doc.addPage('a4','p');photoHeader(doc,i/PER+1,n)}
       msg('Procesando foto '+(i+1)+' de '+photos.length+'…');
-      try{const d=await cellJpg(photos[i].url,photos[i].file);doc.addImage(d,'JPEG',MX+(k%2)*(CW+GX),TOP+Math.floor(k/2)*(CH+GY),CW,CH,undefined,'FAST')}catch(e){bad++;window._fotoErr=String(e&&e.message||e).slice(0,60)}
+      try{const P=photos[i],d=(P.cell&&P.cm===mode)?P.cell:await cellJpg(P.url,P.file);doc.addImage(d,'JPEG',MX+(k%2)*(CW+GX),TOP+Math.floor(k/2)*(CH+GY),CW,CH,undefined,'FAST')}catch(e){bad++;window._fotoErr=String(e&&e.message||e).slice(0,60)}
       bar.style.width=((i+1)/photos.length*100)+'%';
       if(i%4===3)await new Promise(r=>setTimeout(r,0));
     }
@@ -537,10 +539,8 @@ $('gen').onclick=async()=>{
       try{const L=J('ot_loc').filter(x=>x.id!==rec.id);L.push({id:rec.id,trabajadores:rec.trabajadores,fecha_inicio:rec.fecha_inicio,hora_inicio:rec.hora_inicio,fecha_termino:rec.fecha_termino,hora_final:rec.hora_final,trabajo:rec.trabajo,bien:rec.bien});store.set('ot_loc',JSON.stringify(L.slice(-300)))}catch(e){}
       let enCel=false;try{await PDB.put({k:rec.id,blob,rec});enCel=true}catch(e){}
       const swc=('serviceWorker' in navigator)&&navigator.serviceWorker.controller;
-      if(swc&&enCel){msg(base+' · Subiendo la OT a OneDrive en segundo plano… no cierres Chrome hasta que diga ✓',!!bad);subirPdfs()}
-      else{let pdf='';if(blob.size<25*1048576)pdf=await b64(blob);const ok=await send({...rec,pdf});
-        if(ok)PDB.del(rec.id).catch(()=>{});
-        msg(base+(ok?' · ✓ Guardada en OneDrive y en el Excel':' · Sin conexión: queda guardada en el celular y se enviará sola'),!ok||!!bad)}
+      if(enCel){msg(base+' · Subiendo la OT a OneDrive en segundo plano… puedes seguir con la siguiente OT.',!!bad);setTimeout(subirPdfs,50)}
+      else{let pdf='';if(blob.size<25*1048576)pdf=await b64(blob);msg(base+' · Enviando…',!!bad);send({...rec,pdf}).then(ok=>msg(ok?'✓ OT guardada en OneDrive y en el Excel: '+rec.archivo:'Sin conexión: la OT no se pudo enviar. Descárgala con "Descargar otra vez".',!ok))}
       origen=null;setTimeout(blUpd,100);contarPdf();
     }
     else{msg(base+' · Guardando en Excel…');
@@ -573,12 +573,12 @@ const PDB={db:null,open(){return this.db?Promise.resolve(this.db):new Promise((r
   async put(o){const db=await this.open();return new Promise((res,rej)=>{const tx=db.transaction('p','readwrite');tx.objectStore('p').put(o);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})},
   async all(){const db=await this.open();return new Promise(res=>{const q=db.transaction('p').objectStore('p').getAll();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>res([])})},
   async del(k){const db=await this.open();return new Promise(res=>{const tx=db.transaction('p','readwrite');tx.objectStore('p').delete(k);tx.oncomplete=res;tx.onerror=res})}};
-let nPdf=0;
+let nPdf=0,subiendoPag=false;
 async function contarPdf(){try{nPdf=(await PDB.all()).length}catch(e){nPdf=0}const b=$('fpend');if(b){b.hidden=!nPdf;b.textContent=nPdf?'📄 '+nPdf+' OT pendiente'+(nPdf>1?'s':'')+' de subir a OneDrive · no cierres ni borres los datos de Chrome':''}return nPdf}
 async function subirPdfs(){if(BK!=='microsoft'||!SHEET_URL)return;await contarPdf();if(!nPdf||!navigator.onLine)return;
   const sw=('serviceWorker' in navigator)&&navigator.serviceWorker.controller;
   if(sw){sw.postMessage({tipo:'subir',url:SHEET_URL});try{const reg=await navigator.serviceWorker.ready;if(reg.sync)await reg.sync.register('ot-pdf')}catch(e){}return}
-  for(const x of await PDB.all()){let pdf='';if(x.blob&&x.blob.size<25*1048576)pdf=await b64(x.blob);if(await send({...x.rec,pdf}))await PDB.del(x.k)}contarPdf()}
+  if(subiendoPag)return;subiendoPag=true;try{for(const x of await PDB.all()){let pdf='';if(x.blob&&x.blob.size<25*1048576)pdf=await b64(x.blob);if(await send({...x.rec,pdf})){await PDB.del(x.k);msg('✓ OT guardada en OneDrive y en el Excel: '+(x.rec.archivo||''))}}}finally{subiendoPag=false}contarPdf()}
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(d.tipo!=='pdf')return;
   if(d.ok)msg('✓ OT guardada en OneDrive y en el Excel: '+(d.archivo||''));else if(d.subiendo)msg('📄 Subiendo '+(d.archivo||'la OT')+' a OneDrive…');else if(d.fin&&d.quedan)msg('📄 '+d.quedan+' OT pendiente(s). Se subirán solas cuando haya señal.');contarPdf()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')subirPdfs()});
