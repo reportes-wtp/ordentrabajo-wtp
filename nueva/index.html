@@ -153,7 +153,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 
   <section class="card">
     <h2>Duración de la tarea</h2>
-    <label>¿Cuánto duró? <small>(toca y las horas se llenan solas, terminando ahora)</small></label>
+    <label>¿Cuánto duró? <small>(elige la hora inicial y toca la duración: la hora final sale sola)</small></label>
     <div class="chips" id="durC"><button class="btn" type="button" data-d="30">30 min</button><button class="btn" type="button" data-d="60">1 h</button><button class="btn" type="button" data-d="90">1.5 h</button><button class="btn" type="button" data-d="120">2 h</button><button class="btn" type="button" data-d="180">3 h</button><button class="btn" type="button" data-d="240">4 h</button></div>
     <div class="g">
       <div><label for="fini">Fecha de inicio <b>*</b></label><input type="date" id="fini"></div>
@@ -822,15 +822,19 @@ function aplicar(k){const t=T[k];cur=k;document.querySelectorAll('#qk button').f
   reps=t.m.map(m=>({des:m[0],und:m[1],can:'',par:''}));renderReps();
   SV('prog',t.prog);SV('sist',t.sist||'');SV('modo',t.modo||'');SV('afop',t.prog==='PROGRAMADO'?'NO':'SI');
   if(k==='PM')pmBuild();else finDesc();
-  if(!$('hini').value||!$('hfin').value)durar(t.min);kpiVer();saveDraft();upd();
+  if($('hini').value)durar(Math.max(durSel,t.min));kpiVer();saveDraft();upd();
   if(k==='COR'){$('trabajo').focus();$('trabajo').scrollIntoView({behavior:'smooth',block:'center'})}else if(!$('bien').value){$('equipo').scrollIntoView({behavior:'smooth',block:'center'})}}
 document.querySelectorAll('#qk button').forEach(b=>b.onclick=()=>aplicar(b.dataset.q));
 $('eqest').addEventListener('change',()=>{finDesc();saveDraft()});
 // duración: termina ahora (redondeado a media hora) y empieza X minutos antes
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),hm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
-function durar(mins){const T0=cur&&T[cur]?T[cur].min:30;mins=Math.max(mins,T0);const e=new Date();e.setSeconds(0,0);e.setMinutes(Math.round(e.getMinutes()/30)*30);const i=new Date(e.getTime()-mins*60000);
-  $('fini').value=ymd(i);$('ffin').value=ymd(e);SV('hini',hm(i));SV('hfin',hm(e));document.querySelectorAll('#durC button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===mins));
+let durSel=0;
+function durar(mins){const T0=cur&&T[cur]?T[cur].min:30;mins=Math.max(mins,T0);durSel=mins;let i;
+  if($('hini').value&&$('fini').value){const[y,m,d]=$('fini').value.split('-').map(Number),[H,M]=$('hini').value.split(':').map(Number);i=new Date(y,m-1,d,H,M)}
+  else{i=new Date();i.setSeconds(0,0);i.setMinutes(Math.round(i.getMinutes()/30)*30);i=new Date(i.getTime()-mins*60000);$('fini').value=ymd(i);SV('hini',hm(i))}
+  const e=new Date(i.getTime()+mins*60000);$('ffin').value=ymd(e);SV('hfin',hm(e));document.querySelectorAll('#durC button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===mins));
   const h=i.getHours();SV('turno',h>=6&&h<18?'DIA':'NOCHE');if(typeof ctrlUpd==='function')ctrlUpd();saveDraft()}
+['hini','fini'].forEach(k=>$(k).addEventListener('change',()=>{if(durSel&&$('hini').value)durar(durSel)}));
 document.querySelectorAll('#durC button').forEach(b=>b.onclick=()=>durar(+b.dataset.d));
 // datos de control: solo a la vista en correctivos
 let kpiMan=false;function kpiVer(){const t=U($('tipo').value),v=kpiMan||/CORRECTIVO|DAÑO/.test(t);document.querySelector('.ctrl').classList.toggle('oculto',!v);$('ctrlT').textContent=v?'Ocultar datos de control (KPI)':'Ver datos de control (KPI)'}
@@ -860,7 +864,7 @@ limpiar=function(keepPdf){const mem={trab:$('trab').value,sup:$('sup').value,fre
   if(keepPdf){const b=U($('bien').value),v=$('horo').value.trim();if(b&&v){const m=HM();m[b]={v,u:$('unidad').value,f:$('fini').value};store.set('ot_horo',JSON.stringify(m))}}
   limpiar0(keepPdf);cur='';document.querySelectorAll('#qk button').forEach(b=>b.setAttribute('aria-pressed','false'));$('filBox').hidden=true;document.querySelectorAll('#durC button').forEach(b=>b.setAttribute('aria-pressed','false'));
   if(mem.trab){$('trab').value=mem.trab;trabRender(true)}if(mem.sup){$('sup').value=mem.sup;supRender()}if(mem.frente)$('frente').value=mem.frente;
-  $('hini').value=$('hfin').value='';kpiMan=false;kpiVer();horoH();saveDraft()};
+  $('hini').value=$('hfin').value='';durSel=0;kpiMan=false;kpiVer();horoH();saveDraft()};
 // títulos estándar en la lista de "Trabajo realizado"
 const TL=['ENGRASE GENERAL AL EQUIPO','MANTENIMIENTO PREVENTIVO PROGRAMADO','INSPECCIÓN GENERAL DEL EQUIPO','ABASTECIMIENTO DE ADBLUE','AUXILIO DE ARRANQUE DE EQUIPO'];
 setTimeout(()=>{const l=$('l_trabajo'),have=new Set([...l.options].map(o=>o.value));TL.forEach(t=>{if(!have.has(t))l.insertAdjacentHTML('afterbegin','<option value="'+t+'">')});kpiVer();horoH()},500);
