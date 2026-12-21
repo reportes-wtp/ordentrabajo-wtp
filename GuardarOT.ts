@@ -346,7 +346,7 @@ function crearDashboard(workbook: ExcelScript.Workbook, rehacer: boolean) {
   const s2 = serie(c2, 0, 'OT', 'AG3:AG7', 'AF3:AF7');
   try { s2.setDoughnutHoleSize(58); } catch (e) { /* opcional */ }
   try { const pts = s2.getPoints(); [C_PREV, C_ENG, C_INS, C_CORR, C_OTR].forEach((c, i) => { if (pts[i]) pts[i].getFormat().getFill().setSolidColor(c); }); } catch (e) { /* opcional */ }
-  try { s2.setHasDataLabels(true); const dl = s2.getDataLabels(); dl.setShowValue(false); dl.setShowPercentage(true); dl.getFormat().getFont().setColor(BLANCO); dl.getFormat().getFont().setBold(true); } catch (e) { /* opcional */ }
+  try { s2.setHasDataLabels(false); } catch (e) { /* sin etiquetas: la leyenda basta */ }
   estilo(c2, 'Mezcla de mantenimiento (% de OT)', '');
   try { c2.getLegend().setPosition(ExcelScript.ChartLegendPosition.right); } catch (e) { /* opcional */ }
 
