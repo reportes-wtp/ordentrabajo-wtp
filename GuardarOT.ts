@@ -299,22 +299,17 @@ function crearDashboard(workbook: ExcelScript.Workbook, rehacer: boolean) {
   regla('B18:P18', '=$AR$4>0', '#FDECEA', '');
   regla('B21:P21', '=AND($AR$3>0,$AR$10<$L$7)', '#FDECEA', '');
 
-  // ---------- datos de gráficos (ocultos) ----------
-  // tendencia: últimas 12 semanas hasta la fecha HASTA (lunes a domingo)
+  // ---------- datos de gráficos (ocultos): primero valores de relleno para crear los gráficos ----------
   R('AA2:AD2').setValues([['SEMANA', 'PROGRAMADAS', 'CORRECTIVAS', '% PROGRAMADO']]);
-  f('AA3', '=LET(h,$C$7,l,h-WEEKDAY(h,3),w,SEQUENCE(12,1,l-77,7),t,BYROW(w,LAMBDA(x,SUM(fDim*(fIni>=x)*(fIni<x+7)))),c,BYROW(w,LAMBDA(x,SUM(fDim*(fIni>=x)*(fIni<x+7)*(esCorr>0)))),HSTACK(TEXT(w,"dd/mm"),t-c,c,IF(t=0,NA(),(t-c)/t)))');
-  // mezcla por tipo
   R('AF2:AG2').setValues([['TIPO', 'OT']]);
   R('AF3:AF7').setValues([['Preventivo'], ['Engrase'], ['Inspección'], ['Correctivo / daño'], ['Otros']]);
-  f('AG3', '=SUM(Filtro*ISNUMBER(SEARCH("PREVENT",tblOT[TIPO MANTTO])))');
-  f('AG4', '=SUM(Filtro*ISNUMBER(SEARCH("ENGRASE",tblOT[TIPO MANTTO])))');
-  f('AG5', '=SUM(Filtro*ISNUMBER(SEARCH("INSPEC",tblOT[TIPO MANTTO])))');
-  f('AG6', '=AR4');
-  f('AG7', '=MAX(0,AR3-SUM(AG3:AG6))');
-  // sistemas y tipos de equipo con más correctivos
-  const top = (col: string) => '=LET(m,Filtro*(esCorr>0)*(tblOT[' + col + ']<>""),s,FILTER(tblOT[' + col + '],m,""),u,UNIQUE(s),c,BYROW(u,LAMBDA(x,SUM(--(s=x)))),IF(INDEX(u,1)="",{"Sin correctivos",0},TAKE(SORTBY(HSTACK(u,c),c,-1),8)))';
-  R('AI2:AJ2').setValues([['SISTEMA', 'CORRECTIVOS']]); f('AI3', top('SISTEMA'));
-  R('AL2:AM2').setValues([['EQUIPO', 'CORRECTIVOS']]); f('AL3', top('EQUIPO'));
+  R('AI2:AJ2').setValues([['SISTEMA', 'CORRECTIVOS']]); R('AL2:AM2').setValues([['EQUIPO', 'CORRECTIVOS']]);
+  const relleno = (a: string, filas: number, cols: number, primeraTexto: boolean) => {
+    const v: (string | number)[][] = [];
+    for (let i = 0; i < filas; i++) { const r: (string | number)[] = []; for (let j = 0; j < cols; j++) r.push(primeraTexto && j === 0 ? '-' + (i + 1) : 1); v.push(r); }
+    R(a).setValues(v);
+  };
+  relleno('AA3:AD14', 12, 4, true); relleno('AG3:AG7', 5, 1, false); relleno('AI3:AJ10', 8, 2, true); relleno('AL3:AM10', 8, 2, true);
   R('R:AZ').setColumnHidden(true);
 
   // ---------- gráficos ----------
@@ -379,6 +374,21 @@ function crearDashboard(workbook: ExcelScript.Workbook, rehacer: boolean) {
   };
   barra('AJ3:AJ10', 'AI3:AI10', 'B46', 'H62', 'Correctivos por sistema', C_CORR);
   barra('AM3:AM10', 'AL3:AL10', 'I46', 'P62', 'Correctivos por tipo de equipo', AZUL2);
+
+  // ---------- ahora sí, las fórmulas reales de los gráficos ----------
+  ['AA3:AD14', 'AG3:AG7', 'AI3:AJ10', 'AL3:AM10'].forEach(x => R(x).clear(ExcelScript.ClearApplyTo.contents));
+  // tendencia: últimas 12 semanas hasta la fecha HASTA (lunes a domingo)
+  f('AA3', '=LET(h,$C$7,l,h-WEEKDAY(h,3),w,SEQUENCE(12,1,l-77,7),t,BYROW(w,LAMBDA(x,SUM(fDim*(fIni>=x)*(fIni<x+7)))),c,BYROW(w,LAMBDA(x,SUM(fDim*(fIni>=x)*(fIni<x+7)*(esCorr>0)))),HSTACK(TEXT(w,"dd/mm"),t-c,c,IF(t=0,NA(),(t-c)/t)))');
+  // mezcla por tipo
+  f('AG3', '=SUM(Filtro*ISNUMBER(SEARCH("PREVENT",tblOT[TIPO MANTTO])))');
+  f('AG4', '=SUM(Filtro*ISNUMBER(SEARCH("ENGRASE",tblOT[TIPO MANTTO])))');
+  f('AG5', '=SUM(Filtro*ISNUMBER(SEARCH("INSPEC",tblOT[TIPO MANTTO])))');
+  f('AG6', '=AR4');
+  f('AG7', '=MAX(0,AR3-SUM(AG3:AG6))');
+  // sistemas y tipos de equipo con más correctivos
+  const top = (col: string) => '=LET(m,Filtro*(esCorr>0)*(tblOT[' + col + ']<>""),s,FILTER(tblOT[' + col + '],m,""),u,UNIQUE(s),c,BYROW(u,LAMBDA(x,SUM(--(s=x)))),IF(INDEX(u,1)="",{"Sin correctivos",0},TAKE(SORTBY(HSTACK(u,c),c,-1),8)))';
+  f('AI3', top('SISTEMA'));
+  f('AL3', top('EQUIPO'));
 
   // ---------- tablas ----------
   const cabecera = (fila: number, cab: string[]) => {
